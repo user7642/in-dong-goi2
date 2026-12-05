@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Quản lý In & Đóng gói</title>
-<!-- BUILD MARKER: best-carrier-custom-v1 — 2026-10-02
+<!-- BUILD MARKER: call-btn-v1 — 2026-12-05
      Dùng để xác nhận bản deploy trên GitHub Pages đã cập nhật code lightbox
      mới nhất hay chưa: mở "View Page Source" (Ctrl+U) trên trang thật, tìm
-     chuỗi "BUILD MARKER" — nếu thấy đúng nhãn này (best-carrier-custom-v1)
+     chuỗi "BUILD MARKER" — nếu thấy đúng nhãn này (call-btn-v1)
      nghĩa là bản mới đã lên; nếu thấy nhãn khác/không thấy dòng này nghĩa
      là GitHub Pages / trình duyệt vẫn đang phục vụ bản cache cũ. Mỗi lần
      đẩy thay đổi thật sự lên, đổi số hiệu (v1 -> v2...) để so sánh nhanh. -->
@@ -51,6 +51,14 @@
   }
   @media (max-width:420px){
     .theme-toggle{width:34px;height:34px;font-size:15px;top:10px;right:10px;}
+  }
+  /* Nút 🔔 "Gọi quản lý": dùng chung kiểu với .theme-toggle, đặt ngay bên trái nó
+     (40px nút + 8px khe; màn hình nhỏ 34px + 8px). Khai báo SAU rule .theme-toggle
+     để ghi đè đúng vị trí `right`. */
+  .call-toggle{right:62px;}
+  .call-toggle:disabled{opacity:.6;cursor:default;transform:none;}
+  @media (max-width:420px){
+    .call-toggle{right:52px;}
   }
   /* Ô nhập liệu theo theme (trước đây dùng nền trắng mặc định của trình duyệt) */
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]),textarea,select{
@@ -750,7 +758,7 @@
 <body>
 
 <button class="theme-toggle" id="themeToggleBtn" type="button" title="Chuyển chế độ sáng/tối" aria-label="Chuyển chế độ sáng/tối">🌙</button>
-
+<button class="theme-toggle call-toggle" id="callBtn" type="button" title="Nhấn vào gửi tin nhắn thông báo" aria-label="Nhấn vào gửi tin nhắn thông báo">🔔</button>
 <header>
   <h1>Quản lý In &amp; Đóng gói</h1>
   <div class="tabs">
@@ -2174,7 +2182,7 @@ async function notifyPrintDone(items){
         jobs.push(fetch(NOTIFY_GMAIL_URL, { method: "POST", mode: "no-cors", body: JSON.stringify({ msg }) }));
       }
       if(NOTIFY_NTFY_TOPIC){
-        jobs.push(fetch("https://ntfy.sh/" + encodeURIComponent(NOTIFY_NTFY_TOPIC), { method: "POST", body: msg }));
+        jobs.push(fetch("https://ntfy.sh/" + encodeURIComponent(NOTIFY_NTFY_TOPIC) + "?priority=5", { method: "POST", body: msg }));
       }
       const results = await Promise.allSettled(jobs);
       if(!results.some(r => r.status === "fulfilled")){ console.warn("Không gửi được thông báo in xong:", msg); continue; }
@@ -2184,6 +2192,44 @@ async function notifyPrintDone(items){
     }catch(e){ console.warn("Thông báo in xong lỗi:", e); }
   }
 }
+
+// ---- Nút 🔔 "Gọi quản lý" (cạnh nút đổi giao diện) ----
+// Người in bấm để nhắc quản lý chú ý một việc nào đó. Nội dung CỐ ĐỊNH và trung tính
+// (không nói việc gì, của đơn nào). Gửi qua CẢ HAI kênh như tin "Đã in xong": ntfy mức 5
+// (báo liên tục) + Gmail — Gmail là dự phòng khi quản lý đã đóng ntfy để tiết kiệm pin.
+// Khác tin "Đã in xong" (chạy ngầm), đây là thao tác người dùng chủ động nên PHẢI báo
+// kết quả: thành công → nút hiện ✓; cả hai kênh lỗi → showError.
+// Chống bấm nhầm/bấm dồn: hỏi xác nhận 1 lần + nghỉ CALL_COOLDOWN_MS sau khi gửi.
+const CALL_MSG = "🔔 Reng reng! Có việc cần bạn xem";
+const CALL_COOLDOWN_MS = 60000;
+(function(){
+  const btn = document.getElementById("callBtn");
+  if(!btn) return;
+  if(!NOTIFY_GMAIL_URL && !NOTIFY_NTFY_TOPIC){ btn.style.display = "none"; return; }
+  btn.addEventListener("click", async () => {
+    if(btn.disabled) return;
+    if(!confirm("Xác nhận Gửi tin ?")) return;
+    btn.disabled = true;
+    try{
+      const jobs = [];
+      if(NOTIFY_GMAIL_URL){
+        jobs.push(fetch(NOTIFY_GMAIL_URL, { method: "POST", mode: "no-cors", body: JSON.stringify({ msg: CALL_MSG }) }));
+      }
+      if(NOTIFY_NTFY_TOPIC){
+        jobs.push(fetch("https://ntfy.sh/" + encodeURIComponent(NOTIFY_NTFY_TOPIC) + "?priority=5", { method: "POST", body: CALL_MSG })
+          .then(r => { if(!r.ok) throw new Error("HTTP " + r.status); }));
+      }
+      const results = await Promise.allSettled(jobs);
+      if(!results.some(r => r.status === "fulfilled")) throw new Error("cả hai kênh đều lỗi (kiểm tra mạng)");
+      btn.textContent = "✓";
+      btn.title = "Đã gửi — chờ một lát để gửi lại";
+      setTimeout(() => { btn.textContent = "🔔"; btn.title = "Nhấn vào gửi tin nhắn thông báo"; btn.disabled = false; }, CALL_COOLDOWN_MS);
+    }catch(e){
+      showError("Không gửi được tin : " + e.message);
+      btn.disabled = false;   // lỗi thì cho thử lại ngay
+    }
+  });
+})();
 
 async function advanceStatus(t){
   const next = t.status === "cho_in" ? "cho_dong_goi" : "xong";
