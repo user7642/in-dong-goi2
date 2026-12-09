@@ -3089,7 +3089,7 @@
       }
     }
 
-    async function loadDriveFileList(pin) {
+    async function loadDriveFileList(pin, skipRulesPull = false) {
       const url = getGasUrl();
       if (!url) {
         setStatus(driveStatus, "Chưa có link Google Apps Script. Hãy dán link vào ô phía trên.", "err");
@@ -3112,7 +3112,7 @@
         driveUnlocked = true;
         setSavedPin(pin);
         if (data.hint) currentHint = data.hint;
-        if (Array.isArray(data.rules) && data.rules.length > 0) {
+        if (!skipRulesPull && Array.isArray(data.rules) && data.rules.length > 0) {
           convertRules = data.rules;
           saveRules();
           if (!rulesPanel.classList.contains("hidden")) renderRulesEditor();
@@ -3272,7 +3272,7 @@
       }
     }
 
-    async function ensureDriveReadyForSave() {
+    async function ensureDriveReadyForSave(skipRulesPull = false) {
       const url = getGasUrl();
       if (!url) {
         drivePanel.classList.remove("hidden");
@@ -3283,7 +3283,7 @@
       const pin = getSavedPin();
       if (!pin || !driveUnlocked) {
         if (pin) {
-          const ok = await loadDriveFileList(pin);
+          const ok = await loadDriveFileList(pin, skipRulesPull);
           if (!ok) return null;
         } else {
           drivePanel.classList.remove("hidden");
@@ -3476,7 +3476,7 @@
       render();
     });
     document.getElementById("syncRulesGasBtn").addEventListener("click", async () => {
-      const auth = await ensureDriveReadyForSave();
+      const auth = await ensureDriveReadyForSave(true);
       if (!auth) return;
       const btn = document.getElementById("syncRulesGasBtn");
       btn.disabled = true;
