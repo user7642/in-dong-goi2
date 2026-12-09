@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Quản lý In & Đóng gói</title>
-<!-- BUILD MARKER: order-bell-v2 — 2026-12-07
+<!-- BUILD MARKER: no-manual-add-v1 — 2026-12-07
      Dùng để xác nhận bản deploy trên GitHub Pages đã cập nhật code lightbox
      mới nhất hay chưa: mở "View Page Source" (Ctrl+U) trên trang thật, tìm
-     chuỗi "BUILD MARKER" — nếu thấy đúng nhãn này (order-bell-v2)
+     chuỗi "BUILD MARKER" — nếu thấy đúng nhãn này (no-manual-add-v1)
      nghĩa là bản mới đã lên; nếu thấy nhãn khác/không thấy dòng này nghĩa
      là GitHub Pages / trình duyệt vẫn đang phục vụ bản cache cũ. Mỗi lần
      đẩy thay đổi thật sự lên, đổi số hiệu (v1 -> v2...) để so sánh nhanh. -->
@@ -101,7 +101,7 @@
     color:var(--text);
     padding-bottom:90px;
   }
-  /* header, thanh addbar/searchbar sticky, main, footer-style bars đều dùng
+  /* header, thanh searchbar sticky, main, footer-style bars đều dùng
      chung 1 độ rộng tối đa (--maxw), canh giữa — để trên desktop các khối
      thẳng hàng nhau thay vì header/thanh công cụ chạy full-width còn danh
      sách bên dưới bị bó hẹp lại trông lệch. */
@@ -140,51 +140,12 @@
   }
   .tab.active .count-badge{background:var(--blue);color:#fff;}
 
-  .addbar{
-    background:var(--card);
-    border-bottom:1px solid var(--border);
-    padding:10px 16px;
-    display:flex;
-    gap:8px;
-    position:sticky;
-    top:53px;
-    z-index:19;
-    max-width:var(--maxw);
-    margin:0 auto;
-  }
-  .addbar input[type=text]{
-    flex:1;
-    min-width:0;
-    font-size:16px;
-    padding:11px 12px;
-    border:1px solid var(--border);
-    border-radius:8px;
-  }
-  .addbar input[type=number]{
-    width:64px;
-    font-size:16px;
-    padding:11px 6px;
-    border:1px solid var(--border);
-    border-radius:8px;
-    text-align:center;
-  }
-  .addbar button{
-    background:var(--blue);
-    color:#fff;
-    border:none;
-    border-radius:8px;
-    padding:0 16px;
-    font-size:22px;
-    font-weight:600;
-    cursor:pointer;
-  }
-
   .searchbar{
     background:var(--card);
     border-bottom:1px solid var(--border);
     padding:8px 16px;
     position:sticky;
-    top:106px;
+    top:53px;
     z-index:18;
     max-width:var(--maxw);
     margin:0 auto;
@@ -809,12 +770,6 @@
   </div>
 </header>
 
-<div class="addbar" id="addbar">
-  <input type="text" id="newName" placeholder="Tên sản phẩm...">
-  <input type="number" id="newQty" placeholder="SL" value="1" min="1">
-  <button id="addBtn">+</button>
-</div>
-
 <div class="searchbar">
   <input type="text" id="searchTask" placeholder="🔍 Tìm theo tên, tên đơn, mã đơn hoặc ghi chú...">
 </div>
@@ -926,7 +881,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getFirestore, collection, addDoc, onSnapshot, doc,
+  getFirestore, collection, onSnapshot, doc,
   updateDoc, deleteDoc, deleteField, serverTimestamp, query, orderBy, setDoc, arrayUnion, arrayRemove
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.6.82/pdf.min.mjs";
@@ -1008,7 +963,6 @@ const callOrderState = new Map();
 const list = document.getElementById("list");
 const connStatus = document.getElementById("connStatus");
 const batchbar = document.getElementById("batchbar");
-const addbar = document.getElementById("addbar");
 const errArea = document.getElementById("errArea");
 const selectAllBox = document.getElementById("selectAllBox");
 const clearAllBtn = document.getElementById("clearAllBtn");
@@ -1060,8 +1014,7 @@ function attachClickAwayCommit(containerEl, commitFn){
   return commit;
 }
 
-// ---- Helpers: id generation for orders ----
-function newOrderId(){ return "o_" + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+// Lưu ý: việc TẠO đơn/việc mới (và sinh orderId) chỉ còn ở catalog.html; index.html không tạo việc nữa.
 // Không còn sinh "tên tự động" giả (kiểu "#ABC123XYZ") cho đơn chưa đặt tên
 // nữa — orderName để trống (null/"") cho tới khi quét được mã vận đơn thật từ
 // PDF phiếu giao (xem extractTrackingFromPdf ở dưới). Ở mọi nơi hiển thị,
@@ -1083,12 +1036,10 @@ document.querySelectorAll(".tab").forEach(t => {
     currentTab = t.dataset.tab;
     selected.clear();
     carrierFilter = "all";           // bộ lọc hãng không mang sang tab khác
-    addbar.style.display = currentTab === "in" ? "flex" : "none";
     clearAllBtn.style.display = currentTab === "xong" ? "inline-block" : "none";
     render();
   });
 });
-addbar.style.display = "flex";
 
 // ---- Chọn tất cả ----
 // "selected" giờ lưu orderId (chọn theo KIỆN HÀNG), không phải id từng sản phẩm.
@@ -1180,37 +1131,6 @@ document.getElementById("searchTask").addEventListener("input", e => {
   searchTerm = e.target.value.trim().toLowerCase();
   render();
 });
-
-// ---- Add task ----
-document.getElementById("addBtn").addEventListener("click", addTask);
-document.getElementById("newName").addEventListener("keydown", e => { if(e.key === "Enter") addTask(); });
-
-async function addTask(){
-  const nameEl = document.getElementById("newName");
-  const qtyEl = document.getElementById("newQty");
-  const name = nameEl.value.trim();
-  // Chặn số lượng âm/0/thập phân gõ tay (thuộc tính min="1" trên input chỉ
-  // là gợi ý UI, không chặn được người dùng gõ số âm bằng bàn phím) — ép về
-  // tối thiểu 1 nếu giá trị không hợp lệ hoặc nhỏ hơn 1.
-  const qty = Math.max(1, parseInt(qtyEl.value) || 1);
-  if(!name) return;
-  try{
-    await addDoc(tasksCol, {
-      name, qty,
-      status: "cho_in",
-      note: "",
-      orderId: newOrderId(),
-      orderName: null,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    });
-    nameEl.value = "";
-    qtyEl.value = "1";
-    nameEl.focus();
-  }catch(e){
-    showError("Không thêm được việc mới: " + e.message);
-  }
-}
 
 // ---- Realtime listener ----
 const q = query(tasksCol, orderBy("createdAt", "asc"));
@@ -1710,7 +1630,7 @@ function render(){
 
   if(shown.length === 0){
     const emptyMsg = searchTerm ? "Không tìm thấy việc nào khớp."
-      : currentTab === "in" ? "Chưa có việc nào. Thêm sản phẩm ở ô trên."
+      : currentTab === "in" ? "Chưa có việc nào. Bấm “+ Thêm danh sách công việc” để thêm."
       : carrierFilter !== "all" ? "Không có đơn nào thuộc hãng này."
       : currentTab === "dong_goi" ? "Chưa có đơn nào chờ bàn giao."
       : "Chưa có đơn nào đã bàn giao.";

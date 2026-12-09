@@ -1267,15 +1267,18 @@
         <div class="img-toolbar">
           <div class="img-toolbar-row">
             <div class="row">
-              <label class="inline" title="Chỉ hiển thị sản phẩm có từ N đơn trở lên trong bộ lọc hiện tại">
+              <label class="inline"
+                title="Chỉ hiển thị sản phẩm có từ N đơn trở lên. Đặt về 0 để hiện tất cả sản phẩm trong Catalog (gồm cả mẫu mới 0 đơn).">
                 Tối thiểu
-                <input type="number" id="imgMinOrders" class="img-min-input" min="1" value="2">
+                <input type="number" id="imgMinOrders" class="img-min-input" min="0" value="1">
                 đơn
               </label>
               <button type="button" class="btn-outline" id="imgSelTop5Btn" style="padding:5px 9px;font-size:12.5px;">⭐
                 Top 5</button>
               <button type="button" class="btn-outline" id="imgSelTop10Btn" style="padding:5px 9px;font-size:12.5px;">⭐
                 Top 10</button>
+              <button type="button" class="btn-outline" id="imgSelUnsoldBtn" style="padding:5px 9px;font-size:12.5px;"
+                title="Chuyển Tối thiểu về 0 và chỉ tích chọn các sản phẩm mới chưa có đơn nào">🆕 Chỉ chọn 0 đơn</button>
               <button type="button" class="btn-outline" id="imgSelAllBtn" style="padding:5px 9px;font-size:12.5px;">☑️
                 Chọn tất cả</button>
               <button type="button" class="btn-outline" id="imgClearSelBtn" style="padding:5px 9px;font-size:12.5px;">☐
@@ -2136,15 +2139,119 @@
       return `${source[0]} (+${source.length - 1} phân loại)`;
     }
 
+    function getImgMinOrders() {
+      const n = parseInt(imgMinOrdersEl.value, 10);
+      return Number.isNaN(n) ? 1 : Math.max(0, n);
+    }
+
+    function createImageGroupEntry({rank, name, normName, cat, totalOrders, totalQty, variantsMap}) {
+      const isUnsold = totalOrders === 0;
+      const distinctVarUrlMap = new Map();
+      cat.variantImages.forEach(vi => {
+        if (!distinctVarUrlMap.has(vi.url)) {
+          distinctVarUrlMap.set(vi.url, {url: vi.url, catalogKeys: [], normKeys: []});
+        }
+        const entry = distinctVarUrlMap.get(vi.url);
+        entry.catalogKeys.push(vi.key);
+        entry.normKeys.push(vi.normKey);
+      });
+
+      const distinctUrls = Array.from(distinctVarUrlMap.keys());
+      const hasDistinctVariantImages = distinctUrls.length > 0 && !(distinctUrls.length === 1 && distinctUrls[0] === cat.coverUrl);
+      const allSoldVariants = variantsMap ? Array.from(variantsMap.values()).sort((a, b) => b.qty - a.qty) : [];
+
+      if (!hasDistinctVariantImages) {
+        const imgUrl = cat.coverUrl || distinctUrls[0];
+        const key = `${normName}||COMMON||${imgUrl}`;
+        return {
+          rank, name, normName,
+          totalOrders, totalQty,
+          hasChildren: false,
+          parentItem: {
+            key, type: "common", url: imgUrl,
+            caption: isUnsold
+              ? `${name} (0 đơn)`
+              : `#${rank} · ${name} (${totalOrders} đơn · ${totalQty} SL)`,
+            label: "Ảnh chung", soldVariants: allSoldVariants,
+            ordersCount: totalOrders, qty: totalQty
+          },
+          children: []
+        };
+      }
+
+      const matchedOrderVarNames = new Set();
+      const children = [];
+
+      distinctVarUrlMap.forEach((vEntry, vUrl) => {
+        const matchedVars = [];
+        const orderSet = new Set();
+        let qtySum = 0;
+
+        allSoldVariants.forEach(sv => {
+          const svNorm = normStr(sv.name);
+          const exactHit = vEntry.normKeys.some(nk => nk === svNorm);
+          const prefixHit = !exactHit && vEntry.normKeys.some(nk => matchVariantKey(svNorm, nk));
+          if (exactHit || prefixHit) {
+            matchedVars.push(sv);
+            matchedOrderVarNames.add(sv.name);
+            sv.orders.forEach(oid => orderSet.add(oid));
+            qtySum += sv.qty;
+          }
+        });
+
+        const title = buildGroupVariantTitle(vEntry.catalogKeys, matchedVars.map(m => m.name));
+        const key = `${normName}||VAR||${vUrl}`;
+        children.push({
+          key, type: "variant", url: vUrl, title,
+          catalogKeys: vEntry.catalogKeys, soldVariants: matchedVars,
+          ordersCount: orderSet.size, qty: qtySum,
+          caption: isUnsold
+            ? `${name} — ${title} (0 đơn)`
+            : (orderSet.size > 0
+              ? `#${rank} · ${name} — ${title} (${orderSet.size} đơn · ${qtySum} SL)`
+              : `#${rank} · ${name} — ${title} (0 đơn)`)
+        });
+      });
+
+      children.sort((a, b) => b.ordersCount - a.ordersCount || b.qty - a.qty);
+
+      const fallbackSoldVariants = allSoldVariants.filter(sv => !matchedOrderVarNames.has(sv.name));
+      const fallbackOrderSet = new Set();
+      let fallbackQty = 0;
+      fallbackSoldVariants.forEach(sv => {sv.orders.forEach(oid => fallbackOrderSet.add(oid)); fallbackQty += sv.qty;});
+
+      const parentItem = cat.coverUrl ? {
+        key: `${normName}||COVER||${cat.coverUrl}`,
+        type: "cover", url: cat.coverUrl,
+        caption: isUnsold
+          ? `${name} — Ảnh bìa (0 đơn)`
+          : `#${rank} · ${name} — Ảnh bìa (${totalOrders} đơn · ${totalQty} SL)`,
+        label: "Ảnh bìa", soldVariants: fallbackSoldVariants,
+        fallbackOrdersCount: fallbackOrderSet.size, fallbackQty,
+        ordersCount: totalOrders, qty: totalQty
+      } : null;
+
+      return {
+        rank, name, normName,
+        totalOrders, totalQty,
+        hasChildren: true, parentItem, children
+      };
+    }
+
     function buildImageGroupsForItems(items) {
       const summary = summarizeProducts(items);
-      const minOrders = Math.max(1, parseInt(imgMinOrdersEl.value, 10) || 1);
+      const minOrders = getImgMinOrders();
       const visibleGroups = [];
       const missingCatalog = [];
       let hiddenBelowMin = 0;
       let hiddenDiscontinuedCount = 0;
+      let soldVisibleCount = 0;
+      let unsoldVisibleCount = 0;
+      let unsoldNoImgCount = 0;
+      const soldNormNames = new Set();
 
       summary.forEach((g, idx) => {
+        soldNormNames.add(g.normName);
         const rank = idx + 1;
         if (g.orders.size < minOrders) {
           hiddenBelowMin++;
@@ -2161,93 +2268,40 @@
           return;
         }
 
-        const distinctVarUrlMap = new Map();
-        cat.variantImages.forEach(vi => {
-          if (!distinctVarUrlMap.has(vi.url)) {
-            distinctVarUrlMap.set(vi.url, {url: vi.url, catalogKeys: [], normKeys: []});
-          }
-          const entry = distinctVarUrlMap.get(vi.url);
-          entry.catalogKeys.push(vi.key);
-          entry.normKeys.push(vi.normKey);
-        });
-
-        const distinctUrls = Array.from(distinctVarUrlMap.keys());
-        const hasDistinctVariantImages = distinctUrls.length > 0 && !(distinctUrls.length === 1 && distinctUrls[0] === cat.coverUrl);
-        const allSoldVariants = Array.from(g.variants.values()).sort((a, b) => b.qty - a.qty);
-
-        if (!hasDistinctVariantImages) {
-          const imgUrl = cat.coverUrl || distinctUrls[0];
-          const key = `${g.normName}||COMMON||${imgUrl}`;
-          visibleGroups.push({
-            rank, name: g.name, normName: g.normName,
-            totalOrders: g.orders.size, totalQty: g.qty,
-            hasChildren: false,
-            parentItem: {
-              key, type: "common", url: imgUrl,
-              caption: `#${rank} · ${g.name} (${g.orders.size} đơn · ${g.qty} SL)`,
-              label: "Ảnh chung", soldVariants: allSoldVariants,
-              ordersCount: g.orders.size, qty: g.qty
-            },
-            children: []
-          });
-        } else {
-          const matchedOrderVarNames = new Set();
-          const children = [];
-
-          distinctVarUrlMap.forEach((vEntry, vUrl) => {
-            const matchedVars = [];
-            const orderSet = new Set();
-            let qtySum = 0;
-
-            allSoldVariants.forEach(sv => {
-              const svNorm = normStr(sv.name);
-              const exactHit = vEntry.normKeys.some(nk => nk === svNorm);
-              const prefixHit = !exactHit && vEntry.normKeys.some(nk => matchVariantKey(svNorm, nk));
-              if (exactHit || prefixHit) {
-                matchedVars.push(sv);
-                matchedOrderVarNames.add(sv.name);
-                sv.orders.forEach(oid => orderSet.add(oid));
-                qtySum += sv.qty;
-              }
-            });
-
-            const title = buildGroupVariantTitle(vEntry.catalogKeys, matchedVars.map(m => m.name));
-            const key = `${g.normName}||VAR||${vUrl}`;
-            children.push({
-              key, type: "variant", url: vUrl, title,
-              catalogKeys: vEntry.catalogKeys, soldVariants: matchedVars,
-              ordersCount: orderSet.size, qty: qtySum,
-              caption: orderSet.size > 0
-                ? `#${rank} · ${g.name} — ${title} (${orderSet.size} đơn · ${qtySum} SL)`
-                : `#${rank} · ${g.name} — ${title}`
-            });
-          });
-
-          children.sort((a, b) => b.ordersCount - a.ordersCount || b.qty - a.qty);
-
-          const fallbackSoldVariants = allSoldVariants.filter(sv => !matchedOrderVarNames.has(sv.name));
-          const fallbackOrderSet = new Set();
-          let fallbackQty = 0;
-          fallbackSoldVariants.forEach(sv => {sv.orders.forEach(oid => fallbackOrderSet.add(oid)); fallbackQty += sv.qty;});
-
-          const parentItem = cat.coverUrl ? {
-            key: `${g.normName}||COVER||${cat.coverUrl}`,
-            type: "cover", url: cat.coverUrl,
-            caption: `#${rank} · ${g.name} — Ảnh bìa (${g.orders.size} đơn · ${g.qty} SL)`,
-            label: "Ảnh bìa", soldVariants: fallbackSoldVariants,
-            fallbackOrdersCount: fallbackOrderSet.size, fallbackQty,
-            ordersCount: g.orders.size, qty: g.qty
-          } : null;
-
-          visibleGroups.push({
-            rank, name: g.name, normName: g.normName,
-            totalOrders: g.orders.size, totalQty: g.qty,
-            hasChildren: true, parentItem, children
-          });
-        }
+        visibleGroups.push(createImageGroupEntry({
+          rank, name: g.name, normName: g.normName, cat,
+          totalOrders: g.orders.size, totalQty: g.qty, variantsMap: g.variants
+        }));
+        soldVisibleCount++;
       });
 
-      return {visibleGroups, missingCatalog, hiddenBelowMin, hiddenDiscontinuedCount, totalProds: summary.length};
+      // Khi Tối thiểu = 0: bổ sung toàn bộ sản phẩm còn lại trong Catalog (0 đơn trong kỳ lọc)
+      if (minOrders === 0) {
+        const kw = searchInput.value.trim().toLowerCase();
+        catalogLiveList.forEach(p => {
+          const nk = normStr(p.name);
+          if (soldNormNames.has(nk)) return;
+          if (kw) {
+            const hay = `${p.name} ${labelsOfProduct(p).join(" ")} ${(p.variants || []).join(" ")}`.toLowerCase();
+            if (!hay.includes(kw)) return;
+          }
+          const cat = catalogMap.get(nk);
+          if (!cat || (!cat.coverUrl && cat.variantImages.length === 0)) {
+            unsoldNoImgCount++;
+            return;
+          }
+          visibleGroups.push(createImageGroupEntry({
+            rank: 0, name: p.name, normName: nk, cat,
+            totalOrders: 0, totalQty: 0, variantsMap: null
+          }));
+          unsoldVisibleCount++;
+        });
+      }
+
+      return {
+        visibleGroups, missingCatalog, hiddenBelowMin, hiddenDiscontinuedCount,
+        totalProds: summary.length, soldVisibleCount, unsoldVisibleCount, unsoldNoImgCount
+      };
     }
 
     function getSelectedImageItemsInOrder() {
@@ -2270,22 +2324,47 @@
       }
     }
 
+    function pickGroupImages(grp) {
+      if (!grp.hasChildren) {
+        if (grp.parentItem) imgSelectedKeys.add(grp.parentItem.key);
+        return;
+      }
+      if (grp.totalOrders === 0) {
+        if (grp.children.length > 0) {
+          grp.children.forEach(c => imgSelectedKeys.add(c.key));
+        } else if (grp.parentItem) {
+          imgSelectedKeys.add(grp.parentItem.key);
+        }
+        return;
+      }
+      const soldChildren = grp.children.filter(c => c.ordersCount > 0);
+      if (soldChildren.length > 0) {
+        soldChildren.forEach(c => imgSelectedKeys.add(c.key));
+      } else if (grp.parentItem) {
+        imgSelectedKeys.add(grp.parentItem.key);
+      } else {
+        grp.children.forEach(c => imgSelectedKeys.add(c.key));
+      }
+    }
+
     function smartSelectGroups(limitCount = Infinity) {
       imgSelectedKeys.clear();
       const targets = lastImgGroups.slice(0, limitCount);
-      for (const grp of targets) {
-        if (!grp.hasChildren) {
-          if (grp.parentItem) imgSelectedKeys.add(grp.parentItem.key);
-        } else {
-          const soldChildren = grp.children.filter(c => c.ordersCount > 0);
-          if (soldChildren.length > 0) {
-            soldChildren.forEach(c => imgSelectedKeys.add(c.key));
-          } else if (grp.parentItem) {
-            imgSelectedKeys.add(grp.parentItem.key);
-          }
-        }
-      }
+      for (const grp of targets) pickGroupImages(grp);
       renderImagesTab(getFiltered());
+    }
+
+    function selectUnsoldGroups() {
+      if (!catalogLoaded) {loadCatalogData(); return;}
+      if (getImgMinOrders() !== 0) imgMinOrdersEl.value = "0";
+      const items = getFiltered();
+      const {visibleGroups} = buildImageGroupsForItems(items);
+      lastImgGroups = visibleGroups;
+      imgSelectedKeys.clear();
+      for (const grp of visibleGroups) {
+        if (grp.totalOrders === 0) pickGroupImages(grp);
+      }
+      renderImagesTab(items);
     }
 
     function renderVariantPillsHtml(soldVariants) {
@@ -2376,19 +2455,29 @@
         return;
       }
 
-      const {visibleGroups, missingCatalog, hiddenBelowMin, hiddenDiscontinuedCount, totalProds} = buildImageGroupsForItems(items);
+      const {
+        visibleGroups, missingCatalog, hiddenBelowMin, hiddenDiscontinuedCount,
+        totalProds, soldVisibleCount, unsoldVisibleCount, unsoldNoImgCount
+      } = buildImageGroupsForItems(items);
       lastImgGroups = visibleGroups;
 
       if (visibleGroups.length === 0) {
-        const minOrd = Math.max(1, parseInt(imgMinOrdersEl.value, 10) || 1);
+        const minOrd = getImgMinOrders();
         let emptyHtml = `<div class="img-empty">`;
-        if (totalProds === 0) {
-          emptyHtml += `<div>Không có sản phẩm nào trong bộ lọc hiện tại.</div>`;
+        if (minOrd === 0) {
+          emptyHtml += `<div>Không có sản phẩm nào có ảnh trong Catalog phù hợp với bộ lọc hiện tại.</div>`;
+        } else if (totalProds === 0) {
+          emptyHtml += `<div>Không có sản phẩm nào có đơn trong bộ lọc hiện tại.</div>
+        <button type="button" class="btn-secondary" id="imgShowZeroMinBtn">Hiện tất cả SP trong Catalog (Tối thiểu = 0)</button>`;
         } else if (hiddenBelowMin > 0 && minOrd > 1) {
           emptyHtml += `<div>Không có sản phẩm nào đạt tối thiểu <b>${minOrd} đơn</b> (đang ẩn ${hiddenBelowMin} sản phẩm dưới ${minOrd} đơn).</div>
-        <button type="button" class="btn-secondary" id="imgShowAllMinBtn">Hiện tất cả (≥ 1 đơn)</button>`;
+        <div class="row">
+          <button type="button" class="btn-secondary" id="imgShowAllMinBtn">Hiện SP có đơn (≥ 1 đơn)</button>
+          <button type="button" class="btn-outline" id="imgShowZeroMinBtn">Hiện cả SP 0 đơn (= 0)</button>
+        </div>`;
         } else {
-          emptyHtml += `<div>Các sản phẩm trong kỳ lọc chưa có ảnh khớp trong bộ sưu tập <code>catalog</code>.</div>`;
+          emptyHtml += `<div>Các sản phẩm trong kỳ lọc chưa có ảnh khớp trong bộ sưu tập <code>catalog</code>.</div>
+        <button type="button" class="btn-secondary" id="imgShowZeroMinBtn">Hiện tất cả SP trong Catalog (Tối thiểu = 0)</button>`;
         }
         emptyHtml += `</div>` + renderMissingCatalogBoxHtml(missingCatalog, hiddenDiscontinuedCount);
         imgListWrap.innerHTML = emptyHtml;
@@ -2396,12 +2485,17 @@
         if (showAllBtn) {
           showAllBtn.addEventListener("click", () => {imgMinOrdersEl.value = "1"; renderImagesTab(getFiltered());});
         }
+        const showZeroBtn = document.getElementById("imgShowZeroMinBtn");
+        if (showZeroBtn) {
+          showZeroBtn.addEventListener("click", () => {imgMinOrdersEl.value = "0"; renderImagesTab(getFiltered());});
+        }
         bindMissingBoxEvents();
         updateImageSelectionUI();
         return;
       }
 
       const parts = visibleGroups.map(grp => {
+        const isUnsoldGrp = grp.totalOrders === 0;
         const p = grp.parentItem;
         const pChecked = p ? imgSelectedKeys.has(p.key) : false;
         const pThumb = p
@@ -2410,6 +2504,7 @@
         const pBadge = !grp.hasChildren
           ? `<span class="img-badge common">Ảnh chung</span>`
           : (p ? `<span class="img-badge cover">Ảnh bìa</span>` : "");
+        const unsoldBadge = isUnsoldGrp ? `<span class="img-badge zero">0 đơn</span>` : "";
         const pExtra = !grp.hasChildren
           ? renderVariantPillsHtml(p.soldVariants)
           : (p && p.fallbackOrdersCount > 0
@@ -2418,17 +2513,18 @@
 
         let html = `<div class="img-group">
       <div class="img-parent-row">
-        <span class="img-rank">#${grp.rank}</span>
+        <span class="img-rank" title="${isUnsoldGrp ? "Chưa có đơn trong kỳ lọc" : ""}">${isUnsoldGrp ? "—" : `#${grp.rank}`}</span>
         <span class="img-chk-cell">${p ? `<input type="checkbox" class="img-sel-chk" data-key="${escapeHtml(p.key)}"${pChecked ? " checked" : ""}>` : ""}</span>
         ${pThumb}
         <div class="img-info">
           <div class="img-title-line">
             <span class="img-title">${escapeHtml(grp.name)}</span>
             ${pBadge}
+            ${unsoldBadge}
           </div>
           ${pExtra}
         </div>
-        <div class="img-stats-inline"><b>${grp.totalOrders}</b> đơn · <b>${grp.totalQty}</b> SL</div>
+        <div class="img-stats-inline">${isUnsoldGrp ? `<span style="color:var(--muted);">0 đơn</span>` : `<b>${grp.totalOrders}</b> đơn · <b>${grp.totalQty}</b> SL`}</div>
       </div>`;
 
         if (grp.hasChildren && grp.children.length > 0) {
@@ -2440,10 +2536,10 @@
           html += `<div class="img-children">`;
           shownChildren.forEach(ch => {
             const chChecked = imgSelectedKeys.has(ch.key);
-            const unsoldCls = ch.ordersCount === 0 ? " unsold" : "";
+            const unsoldCls = (!isUnsoldGrp && ch.ordersCount === 0) ? " unsold" : "";
             const chBadge = ch.ordersCount > 0
               ? `<span class="img-badge variant">Ảnh phân loại</span>`
-              : `<span class="img-badge zero">0 đơn trong kỳ</span>`;
+              : `<span class="img-badge zero">${isUnsoldGrp ? "0 đơn" : "0 đơn trong kỳ"}</span>`;
             html += `<div class="img-child-row${unsoldCls}">
           <span class="img-chk-cell"><input type="checkbox" class="img-sel-chk" data-key="${escapeHtml(ch.key)}"${chChecked ? " checked" : ""}></span>
           <div class="img-thumb sm js-img-preview" data-url="${escapeHtml(ch.url)}" data-cap="${escapeHtml(ch.caption)}"><img src="${escapeHtml(ch.url)}" alt="" loading="lazy"></div>
@@ -2493,10 +2589,15 @@
       bindPreviewEvents(imgListWrap);
       bindMissingBoxEvents();
 
-      const minOrd = Math.max(1, parseInt(imgMinOrdersEl.value, 10) || 1);
+      const minOrd = getImgMinOrders();
       if (!pdfBuilding) {
-        const hiddenText = hiddenBelowMin > 0 ? ` (đang ẩn ${hiddenBelowMin} SP dưới ${minOrd} đơn)` : "";
-        setStatus(imgStatusMsg, `Đang hiện ${visibleGroups.length}/${totalProds} sản phẩm có ảnh${hiddenText}. Rê chuột vào ảnh để xem nhanh, bấm ảnh để phóng to.`);
+        if (minOrd === 0) {
+          const noImgNote = unsoldNoImgCount > 0 ? `; bỏ qua ${unsoldNoImgCount} SP chưa có ảnh` : "";
+          setStatus(imgStatusMsg, `Đang hiện tất cả ${visibleGroups.length} sản phẩm có ảnh (${soldVisibleCount} SP có đơn · ${unsoldVisibleCount} SP 0 đơn${noImgNote}). Rê chuột vào ảnh để xem nhanh, bấm ảnh để phóng to.`);
+        } else {
+          const hiddenText = hiddenBelowMin > 0 ? ` (đang ẩn ${hiddenBelowMin} SP dưới ${minOrd} đơn)` : "";
+          setStatus(imgStatusMsg, `Đang hiện ${visibleGroups.length}/${totalProds} sản phẩm có ảnh${hiddenText}. Rê chuột vào ảnh để xem nhanh, bấm ảnh để phóng to.`);
+        }
       }
       updateImageSelectionUI();
     }
@@ -3484,6 +3585,7 @@
     imgMinOrdersEl.addEventListener("input", () => {if (viewMode === "images") renderImagesTab(getFiltered());});
     document.getElementById("imgSelTop5Btn").addEventListener("click", () => smartSelectGroups(5));
     document.getElementById("imgSelTop10Btn").addEventListener("click", () => smartSelectGroups(10));
+    document.getElementById("imgSelUnsoldBtn").addEventListener("click", selectUnsoldGroups);
     document.getElementById("imgSelAllBtn").addEventListener("click", () => smartSelectGroups(Infinity));
     document.getElementById("imgClearSelBtn").addEventListener("click", () => {imgSelectedKeys.clear(); renderImagesTab(getFiltered());});
     imgSyncCatBtn.addEventListener("click", () => loadCatalogData(true));
