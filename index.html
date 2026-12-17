@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Quản lý In & Đóng gói</title>
-<!-- BUILD MARKER: multi-search-v1 — 2026-12-17
-     Dùng để xác nhận bản deploy trên GitHub Pages đã cập nhật code lightbox
+<!-- BUILD MARKER: cancel-deadline-v1 — 2026-12-18
+     Dùng để xác nhận bản deploy trên GitHub Pages đã cập nhật code
      mới nhất hay chưa: mở "View Page Source" (Ctrl+U) trên trang thật, tìm
-     chuỗi "BUILD MARKER" — nếu thấy đúng nhãn này (multi-search-v1)
+     chuỗi "BUILD MARKER" — nếu thấy đúng nhãn này (cancel-deadline-v1)
      nghĩa là bản mới đã lên; nếu thấy nhãn khác/không thấy dòng này nghĩa
      là GitHub Pages / trình duyệt vẫn đang phục vụ bản cache cũ. Mỗi lần
      đẩy thay đổi thật sự lên, đổi số hiệu (v1 -> v2...) để so sánh nhanh. -->
@@ -356,6 +356,10 @@
      CSS quyết định, không phụ thuộc số ký tự của mã thật (mỗi hãng dài ngắn
      khác nhau: GHN ~8 ký tự, SPX ~18 ký tự...). */
   .order-name-placeholder{color:var(--border);font-weight:400;letter-spacing:1px;}
+  /* Đèn giao thông cho hàng "Hạn hủy tự động" (Cách A: ≥2 ngày xanh, ngày mai vàng, hôm nay/quá hạn đỏ) */
+  .order-code-row .code-value.cancel-green{color:var(--green);font-weight:700;}
+  .order-code-row .code-value.cancel-amber{color:var(--amber);font-weight:700;}
+  .order-code-row .code-value.cancel-red{color:var(--red);font-weight:700;}
 
 
   .order-summary-actions{display:flex;gap:8px;padding:10px 12px;}
@@ -954,6 +958,8 @@ let editingOrderIds = new Set();
 // orderId đang mở ô chỉnh sửa hãng vận chuyển (dòng "Đơn vị VC:") — tách
 // riêng Set với editingOrderIds vì đây là 1 dòng khác (select thay vì input text).
 let editingCarrierIds = new Set();
+// orderId đang mở ô chỉnh sửa ngày đặt hàng (dòng "Ngày đặt hàng:")
+let editingOrderDateIds = new Set();
 // orderId đang trong lúc tải lên phiếu giao (để hiện trạng thái "Đang tải lên...")
 let uploadingShipLabelIds = new Set();
 // orderId đang mở khu vực mở rộng (phiếu giao + ghi chú) ngay trên thẻ tóm tắt
@@ -1199,6 +1205,101 @@ function formatDT(ts){
   return `${hh}:${mm}, ${dd}/${mo}`;
 }
 
+
+// ---- Ngày đặt hàng & Hạn hủy tự động (cả 3 sàn: orderDate + 3 ngày lịch) ----
+const CANCEL_DAYS = 3;
+const EN_MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+
+function makeValidIsoDate(y, m, d){
+  if(!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return null;
+  if(y < 2020 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if(dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+function parseIsoParts(iso){
+  if(typeof iso !== "string") return null;
+  const m = iso.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  return makeValidIsoDate(y, mo, d) ? { y, m: mo, d } : null;
+}
+
+function getLocalTodayIso(){
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function addDaysIso(iso, days){
+  const p = parseIsoParts(iso);
+  if(!p) return null;
+  const dt = new Date(Date.UTC(p.y, p.m - 1, p.d + days));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+}
+
+function diffCalendarDays(fromIso, toIso){
+  const a = parseIsoParts(fromIso), b = parseIsoParts(toIso);
+  if(!a || !b) return null;
+  return Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 86400000);
+}
+
+// Hiển thị hàng "Ngày đặt hàng": DD/MM/YYYY (đủ năm, đồng nhất cả 3 sàn).
+function formatOrderDateDisplay(iso){
+  const p = parseIsoParts(iso);
+  if(!p) return null;
+  return `${String(p.d).padStart(2, "0")}/${String(p.m).padStart(2, "0")}/${p.y}`;
+}
+
+// Giá trị sẵn trong ô nhập khi bấm ✏️: DD-MM-YY (gọn để gõ nhanh trên điện thoại).
+function formatOrderDateEdit(iso){
+  const p = parseIsoParts(iso);
+  if(!p) return "";
+  return `${String(p.d).padStart(2, "0")}-${String(p.m).padStart(2, "0")}-${String(p.y).slice(-2)}`;
+}
+
+// Nhận ngày gõ tay: chấp nhận DD-MM-YY, DD/MM/YY, DD.MM.YY, DD-MM-YYYY, YYYY-MM-DD,
+// hoặc DD-MM (tự lấy năm hiện tại). Trống = { ok: true, value: null } (xóa ngày).
+function parseOrderDateInput(raw){
+  const s = (raw || "").trim();
+  if(!s) return { ok: true, value: null };
+  let m;
+  if((m = s.match(/^(\d{4})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})$/))){
+    const iso = makeValidIsoDate(Number(m[1]), Number(m[2]), Number(m[3]));
+    return iso ? { ok: true, value: iso } : { ok: false, value: null };
+  }
+  if((m = s.match(/^(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{2}|\d{4})$/))){
+    const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+    const iso = makeValidIsoDate(y, Number(m[2]), Number(m[1]));
+    return iso ? { ok: true, value: iso } : { ok: false, value: null };
+  }
+  if((m = s.match(/^(\d{1,2})\s*[-/.]\s*(\d{1,2})$/))){
+    const y = new Date().getFullYear();
+    const iso = makeValidIsoDate(y, Number(m[2]), Number(m[1]));
+    return iso ? { ok: true, value: iso } : { ok: false, value: null };
+  }
+  return { ok: false, value: null };
+}
+
+// Nhãn & màu đèn giao thông cho hàng "Hạn hủy tự động" (Cách A:
+// còn ≥2 ngày xanh, trước hạn 1 ngày vàng, hôm nay / quá hạn đỏ).
+function getCancelDeadlineInfo(orderDateIso, todayIso){
+  const cancelIso = addDaysIso(orderDateIso, CANCEL_DAYS);
+  if(!cancelIso) return null;
+  const today = todayIso || getLocalTodayIso();
+  const diff = diffCalendarDays(today, cancelIso);
+  if(diff === null) return null;
+  const cp = parseIsoParts(cancelIso);
+  const tp = parseIsoParts(today);
+  const ddmm = `${String(cp.d).padStart(2, "0")}/${String(cp.m).padStart(2, "0")}`;
+  const shortDate = (tp && cp.y !== tp.y) ? `${ddmm}/${String(cp.y).slice(-2)}` : ddmm;
+  const fullDate = formatOrderDateDisplay(cancelIso);
+  if(diff >= 2) return { text: `${shortDate} (còn ${diff} ngày)`, cls: "cancel-green", fullDate };
+  if(diff === 1) return { text: `${shortDate} (Ngày mai)`, cls: "cancel-amber", fullDate };
+  if(diff === 0) return { text: `${shortDate} (Hôm nay)`, cls: "cancel-red", fullDate };
+  return { text: `${shortDate} (Quá hạn)`, cls: "cancel-red", fullDate };
+}
+
 const STATUS_LABEL = { in: "Chờ xử lý", dong_goi: "Chờ bàn giao", xong: "Đã bàn giao" };
 const STATUS_COLOR_CLASS = { in: "st-warn", dong_goi: "st-info", xong: "st-ready" };
 
@@ -1212,9 +1313,9 @@ const STATUS_COLOR_CLASS = { in: "st-warn", dong_goi: "st-info", xong: "st-ready
 // sửa code thì người dùng vẫn tự ghi tên hãng bất kỳ qua tùy chọn "✏️ Khác
 // (tự nhập)" ở ô Đơn vị VC — xem carrierKeyOf() bên dưới.
 // Nhãn ngắn chỉ dùng cho chip lọc (để vừa 1 hàng trên điện thoại); tên đầy đủ vẫn dùng ở nơi khác.
-const CARRIER_SHORT = { "jt": "J&T", "spx": "SPX", "ghn": "GHN", "best": "BEST", "unknown": "Chưa rõ" };
-const CARRIER_LABEL = { "jt": "J&T Express", "spx": "SPX Express", "ghn": "Giao Hàng Nhanh", "best": "BEST Express", "unknown": "Chưa rõ hãng" };
-const CARRIER_ORDER = ["jt", "spx", "ghn", "best", "unknown"]; // thứ tự cố định khi hiển thị nhóm — "unknown" luôn ở cuối
+const CARRIER_SHORT = { "jt": "J&T", "spx": "SPX", "ghn": "GHN", "best": "BEST", "vtp": "VTP", "unknown": "Chưa rõ" };
+const CARRIER_LABEL = { "jt": "J&T Express", "spx": "SPX Express", "ghn": "Giao Hàng Nhanh", "best": "BEST Express", "vtp": "Viettel Post", "unknown": "Chưa rõ hãng" };
+const CARRIER_ORDER = ["jt", "spx", "ghn", "best", "vtp", "unknown"]; // thứ tự cố định khi hiển thị nhóm — "unknown" luôn ở cuối
 // Hãng do người dùng TỰ GÕ: lưu carrier = "custom" + carrierName = chữ tự gõ.
 // Mỗi tên (không phân biệt hoa/thường) là 1 nhóm riêng, xếp sau các hãng đã
 // biết và trước "unknown".
@@ -1389,7 +1490,7 @@ function groupShown(shown){
       // "┈┈┈┈┈┈┈┈┈" (renderOrderName()) chứ không phải tên sản phẩm — trước
       // đây fallback này vô hại vì orderName luôn có giá trị (mã "#..." tự
       // sinh), giờ orderName có thể thật sự rỗng nên phải bỏ fallback.
-      map.set(oid, { orderId: oid, orderName: t.orderName || null, carrier: null, carrierName: "", shipLabelUrl: "", note: "", items: [] });
+      map.set(oid, { orderId: oid, orderName: t.orderName || null, carrier: null, carrierName: "", orderDate: null, platform: null, shipLabelUrl: "", note: "", items: [] });
       order.push(oid);
     }
     const g = map.get(oid);
@@ -1399,6 +1500,8 @@ function groupShown(shown){
     if(!g.note && t.note) g.note = t.note;
     if(!g.carrier && t.carrier) g.carrier = t.carrier;
     if(!g.carrierName && t.carrierName) g.carrierName = t.carrierName;
+    if(!g.orderDate && t.orderDate) g.orderDate = t.orderDate;
+    if(!g.platform && t.platform) g.platform = t.platform;
     g.items.push(t);
   });
   return order.map(oid => map.get(oid));
@@ -1681,6 +1784,7 @@ function updateDupWarning(){
 }
 
 function render(){
+  lastRenderedDay = getLocalTodayIso();
   const baseShown = getShown(); // theo tab + tìm kiếm, CHƯA lọc theo hãng
 
   // Bộ lọc hãng đang chọn mà không còn đơn nào thuộc hãng đó (vừa bàn giao/xóa
@@ -2019,6 +2123,88 @@ function renderOrderBox(g){
     codeRow.appendChild(valueWrap);
   }
   box.appendChild(codeRow);
+
+  // Ngày đặt hàng — cùng kiểu dòng với Đơn vị VC / Mã đơn hàng; tự điền khi
+  // quét PDF phiếu giao, kèm nút ✏️ sửa tay (nhập DD-MM-YY giống sửa mã đơn).
+  const dateRow = document.createElement("div");
+  dateRow.className = "order-code-row";
+  if(editingOrderDateIds.has(g.orderId)){
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "order-title-input";
+    input.placeholder = "VD: 15-12-26";
+    input.value = formatOrderDateEdit(g.orderDate);
+    const saveBtn = document.createElement("button");
+    saveBtn.className = "save-icon";
+    saveBtn.textContent = "Lưu";
+    let settled = false;
+    const tryCommit = async (fromBlur) => {
+      if(settled) return;
+      settled = true;
+      const ok = await setOrderDate(g.orderId, input.value, fromBlur);
+      if(!ok && !fromBlur){
+        settled = false;
+        input.focus();
+      }
+    };
+    saveBtn.addEventListener("mousedown", e => e.preventDefault());
+    saveBtn.addEventListener("click", () => tryCommit(false));
+    input.addEventListener("keydown", e => {
+      if(e.key === "Enter") tryCommit(false);
+      else if(e.key === "Escape"){
+        settled = true;
+        editingOrderDateIds.delete(g.orderId);
+        render();
+      }
+    });
+    dateRow.addEventListener("focusout", () => {
+      setTimeout(() => {
+        if(!dateRow.isConnected || settled) return;
+        if(!dateRow.contains(document.activeElement)) tryCommit(true);
+      }, 0);
+    });
+    dateRow.appendChild(input);
+    dateRow.appendChild(saveBtn);
+    setTimeout(() => input.focus(), 0);
+  } else {
+    const dateLabelSpan = document.createElement("span");
+    dateLabelSpan.className = "code-label";
+    dateLabelSpan.textContent = "Ngày đặt hàng";
+    const dateValueWrap = document.createElement("span");
+    dateValueWrap.className = "code-value";
+    const dateValueText = document.createElement("span");
+    const dateDisp = formatOrderDateDisplay(g.orderDate);
+    dateValueText.innerHTML = dateDisp ? escapeHtml(dateDisp) : '<span class="order-name-placeholder">┈┈┈┈┈┈┈┈┈</span>';
+    const dateEditBtn = document.createElement("button");
+    dateEditBtn.className = "edit-icon-btn";
+    dateEditBtn.textContent = "✏️";
+    dateEditBtn.title = "Sửa ngày đặt hàng";
+    dateEditBtn.addEventListener("click", () => { editingOrderDateIds.add(g.orderId); render(); });
+    dateValueWrap.appendChild(dateValueText);
+    dateValueWrap.appendChild(dateEditBtn);
+    dateRow.appendChild(dateLabelSpan);
+    dateRow.appendChild(dateValueWrap);
+  }
+  box.appendChild(dateRow);
+
+  // Hạn hủy tự động — chỉ hiện ở tab Chờ xử lý & Chờ bàn giao khi đơn đã có ngày đặt.
+  if(currentTab !== "xong" && g.orderDate){
+    const cancelInfo = getCancelDeadlineInfo(g.orderDate);
+    if(cancelInfo){
+      const cancelRow = document.createElement("div");
+      cancelRow.className = "order-code-row";
+      const cancelLabel = document.createElement("span");
+      cancelLabel.className = "code-label";
+      cancelLabel.textContent = "Hạn hủy tự động";
+      const cancelVal = document.createElement("span");
+      cancelVal.className = "code-value " + cancelInfo.cls;
+      cancelVal.textContent = cancelInfo.text;
+      cancelVal.title = "Hạn hủy tự động: " + cancelInfo.fullDate;
+      cancelRow.appendChild(cancelLabel);
+      cancelRow.appendChild(cancelVal);
+      box.appendChild(cancelRow);
+    }
+  }
 
   const actionsRow = document.createElement("div");
   actionsRow.className = "order-summary-actions";
@@ -2564,6 +2750,7 @@ function detectCarrierFromText(text){
   // "TT-VN-BEST-COD-STD" trong text layer. Dùng mẫu hẹp "TT-VN-BEST" thay vì
   // chữ "BEST" trơn để khỏi nhầm với tên sản phẩm kiểu "best seller".
   if(/TT-?\s*VN-?\s*BEST|BEST\s*EXPRESS/i.test(text)) return "best";
+  if(/SHOPEEVTPVN|viettel\s*post/i.test(text)) return "vtp";
   if(/J\s*&\s*T/i.test(text)) return "jt";
   if(/SPX/i.test(text)) return "spx";
   if(/Giao\s*H[àa]ng\s*Nhanh|\bGHN\b/i.test(text)) return "ghn";
@@ -2572,7 +2759,8 @@ function detectCarrierFromText(text){
 
 // NHẬN DIỆN HÃNG TỪ MÃ VẬN ĐƠN (nguồn chính, chạy trước text layer). Quy luật
 // rút ra từ các phiếu mẫu thật:
-//  - SPX:  "SPXVN" + số                      (vd SPXVN066711019298)
+//  - SPX:  "SPXVN" + chữ/số                  (vd SPXVN066711019298, SPXVN06805501062C)
+//  - VTP:  "SHOPEEVTPVN..." hoặc "VTP..."    (vd SHOPEEVTPVN2685973639202)
 //  - BEST: "TTVN" + số                       (vd TTVN1113547228)
 //  - J&T:  "JNT..." (Lazada, vd JNTMP0042877234VNA) hoặc 12 chữ số bắt đầu
 //          bằng 86 (TikTok, vd 862434050357)
@@ -2582,12 +2770,78 @@ function detectCarrierFromText(text){
 function detectCarrierFromCode(code){
   if(!code) return null;
   const c = String(code).trim();
-  if(/^SPXVN\d+$/i.test(c)) return "spx";
+  if(/^SPXVN[A-Z0-9]{8,}$/i.test(c)) return "spx";
+  if(/^SHOPEEVTPVN[A-Z0-9]{6,}$/i.test(c) || /^VTP[A-Z0-9]{6,}$/i.test(c)) return "vtp";
   if(/^TTVN\d{6,}$/i.test(c)) return "best";
   if(/^JNT[A-Z0-9]{8,}$/i.test(c)) return "jt";
   if(/^86\d{10}$/.test(c)) return "jt";
   if(/^G[YR][A-Z0-9]{6}$/i.test(c)) return "ghn";
   return null;
+}
+
+// Nhận diện sàn TMĐT ("shopee" | "tiktok" | "lazada" | null) từ mã vận đơn,
+// hãng vận chuyển và text layer đã đọc sẵn (lưu vào field "platform" phục vụ thống kê).
+function detectPlatform(trackingCode, carrier, text){
+  const code = String(trackingCode || "").trim();
+  const t = text || "";
+  if(/^SPXVN[A-Z0-9]{8,}$/i.test(code) || /^SHOPEEVTPVN[A-Z0-9]{6,}$/i.test(code) || /^G[YR][A-Z0-9]{6}$/i.test(code)) return "shopee";
+  if(/^TTVN\d{6,}$/i.test(code) || /^86\d{10}$/.test(code)) return "tiktok";
+  if(/^JNT[A-Z0-9]{8,}$/i.test(code)) return "lazada";
+  if(/Tik\s*Tok|TT-?\s*VN-?\s*BEST|In\s+transit\s+by\s*:/i.test(t)) return "tiktok";
+  if(/Lazada|JNTMP|STANDARD\s+PU\s+MP/i.test(t)) return "lazada";
+  if(/Shopee|SPXVN|SHOPEEVTPVN/i.test(t) || carrier === "spx" || carrier === "ghn" || carrier === "vtp") return "shopee";
+  if(carrier === "best") return "tiktok";
+  return null;
+}
+
+// Trích NGÀY ĐẶT HÀNG (chuẩn ISO "YYYY-MM-DD", chỉ lấy ngày, bỏ qua giờ phút)
+// từ lớp text đã đọc sẵn của cả 3 sàn:
+//  - Shopee:      DD-MM-YYYY (có thể dính sát giờ "14-12-202609:48", không dùng \b sau năm)
+//                 + dự phòng 6 số đầu YYMMDD của Mã đơn hàng Shopee.
+//  - TikTok Shop: YYYY-MM-DD (khác định dạng DD/MM/YYYY của "In transit by:" nên không nhầm).
+//  - Lazada:      DD Mon YYYY (vd "07 Dec 2026").
+function detectOrderDateFromText(text, platform){
+  const t = text || "";
+  let m;
+
+  const tryTikTok = () => {
+    const re = /(?:^|[^\d])(20\d{2})-(\d{2})-(\d{2})(?=\s*\d{2}:\d{2}|[^\d]|$)/g;
+    while((m = re.exec(t))){
+      const iso = makeValidIsoDate(Number(m[1]), Number(m[2]), Number(m[3]));
+      if(iso) return iso;
+    }
+    return null;
+  };
+
+  const tryLazada = () => {
+    const re = /(?:^|[^\d])(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(20\d{2})(?=[^\d]|$)/gi;
+    while((m = re.exec(t))){
+      const mo = EN_MONTHS[m[2].toLowerCase().slice(0, 3)];
+      const iso = makeValidIsoDate(Number(m[3]), mo, Number(m[1]));
+      if(iso) return iso;
+    }
+    return null;
+  };
+
+  const tryShopee = () => {
+    const re = /(?:^|[^\d])(\d{2})-(\d{2})-(20\d{2})(?=\s*\d{2}:\d{2}|[^\d]|$)/g;
+    while((m = re.exec(t))){
+      const iso = makeValidIsoDate(Number(m[3]), Number(m[2]), Number(m[1]));
+      if(iso) return iso;
+    }
+    const compact = t.replace(/\s+/g, " ");
+    const om = compact.match(/(?:^|[^A-Z0-9])(2\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[A-Z0-9]{8}(?![A-Z0-9])/);
+    if(om){
+      const iso = makeValidIsoDate(2000 + Number(om[1]), Number(om[2]), Number(om[3]));
+      if(iso) return iso;
+    }
+    return null;
+  };
+
+  if(platform === "tiktok") return tryTikTok() || tryShopee() || tryLazada();
+  if(platform === "lazada") return tryLazada() || tryShopee() || tryTikTok();
+  if(platform === "shopee") return tryShopee() || tryTikTok() || tryLazada();
+  return tryShopee() || tryTikTok() || tryLazada();
 }
 
 // Phần tử xuất hiện nhiều nhất trong mảng (mã vận đơn lặp nhiều lần ở lề phiếu).
@@ -2604,7 +2858,8 @@ function mostFrequent(arr){
 function detectTrackingFromText(text){
   const cleaned = (text || "").replace(/Order\s*ID\s*:?\s*\d+/gi, "");
   let m;
-  if((m = cleaned.match(/\bSPXVN\d{8,}\b/g))) return mostFrequent(m);
+  if((m = cleaned.match(/\bSPXVN[A-Z0-9]{8,}\b/g))) return mostFrequent(m);
+  if((m = cleaned.match(/\bSHOPEEVTPVN[A-Z0-9]{6,}\b/g))) return mostFrequent(m);
   if((m = cleaned.match(/\bTTVN\d{6,}\b/g))) return mostFrequent(m);
   if((m = cleaned.match(/\bJNT[A-Z0-9]{8,}\b/g))) return mostFrequent(m);
   if((m = cleaned.match(/\b86\d{10}\b/g))) return mostFrequent(m);
@@ -2648,12 +2903,14 @@ async function extractShipLabelInfo(file){
   // Ưu tiên nhận diện hãng từ chính MÃ VẬN ĐƠN (mã vạch); không khớp luật nào
   // thì mới thử text layer; vẫn không ra → null ("chưa rõ", người dùng tự chọn).
   const carrier = detectCarrierFromCode(trackingCode) || detectCarrierFromText(text) || null;
+  const platform = detectPlatform(trackingCode, carrier, text);
+  const orderDate = detectOrderDateFromText(text, platform);
 
   // Chỉ coi là "lỗi đọc PDF thật sự" khi KHÔNG lấy được trackingCode từ bất kỳ
   // nguồn nào (kể cả QR) VÀ việc đọc text layer có lỗi thật.
   if(!trackingCode && textError) throw textError;
 
-  return { trackingCode, carrier };
+  return { trackingCode, carrier, platform, orderDate };
 }
 
 // Tải file PDF lên Cloudinary (unsigned upload preset) rồi ghi URL vào mọi
@@ -2688,23 +2945,24 @@ async function uploadShipLabel(orderId, file){
     let uploadFile = file;
     let trackingCode = null;
     let carrier = null;
+    let platform = null;
+    let orderDate = null;
     let readErrorMsg = null;
     try{
-      ({ trackingCode, carrier } = await extractShipLabelInfo(file));
+      ({ trackingCode, carrier, platform, orderDate } = await extractShipLabelInfo(file));
     }catch(e){
       readErrorMsg = (e && e.message) ? e.message : String(e);
     }
-    // Carrier ghi nhận độc lập với việc có đọc được trackingCode hay không —
-    // 1 phiếu vẫn có thể nhận ra hãng (qua header/khuyến mãi trong text layer)
-    // dù QR/mã vận đơn không đọc được. Chỉ bỏ qua khi đọc PDF LỖI THẬT SỰ
-    // (readErrorMsg) — còn "đọc được nhưng không khớp mẫu nào" vẫn ghi nhận
-    // là "unknown" (khác với "chưa từng thử đọc").
-    // Tải lại phiếu (thay file): nhận diện được hãng thì ghi đè; KHÔNG nhận
-    // diện được thì giữ nguyên hãng người dùng đã chọn tay trước đó (chỉ ghi
-    // "unknown" nếu đơn chưa có hãng nào).
+    // Carrier, orderDate, platform ghi nhận độc lập với trackingCode — chỉ bỏ qua
+    // khi đọc PDF LỖI THẬT SỰ (readErrorMsg). Khi thay phiếu mới: đọc được thì
+    // ghi đè; không đọc được (ảnh scan) thì giữ nguyên dữ liệu đã có.
     if(!readErrorMsg){
       if(carrier) await setOrderCarrier(orderId, carrier);
       else if(!currentItem || carrierKeyOf(currentItem) === "unknown") await setOrderCarrier(orderId, "unknown");
+      const metaPatch = {};
+      if(orderDate) metaPatch.orderDate = orderDate;
+      if(platform) metaPatch.platform = platform;
+      if(Object.keys(metaPatch).length > 0) await setOrderMeta(orderId, metaPatch);
     }
     if(trackingCode){
       const safeCode = trackingCode.replace(/[^A-Za-z0-9]/g, "");
@@ -3049,6 +3307,42 @@ async function setOrderCarrier(orderId, carrier, customName){
     }
     render();
   }catch(e){ showError("Không ghi được đơn vị vận chuyển: " + e.message); }
+}
+
+// Ghi đồng bộ các trường cấp đơn hàng (orderDate, platform) lên mọi item cùng orderId.
+async function setOrderMeta(orderId, patch){
+  const items = allTasks.filter(t => orderKey(t) === orderId);
+  try{
+    for(const it of items){
+      await updateDoc(doc(db, "tasks", it.id), { ...patch, updatedAt: serverTimestamp() });
+    }
+    render();
+  }catch(e){ showError("Không lưu được thông tin đơn hàng: " + e.message); }
+}
+
+// Sửa tay ngày đặt hàng ở dòng "Ngày đặt hàng" (tự chuẩn hóa về ISO YYYY-MM-DD).
+async function setOrderDate(orderId, rawInput, fromBlur){
+  const parsed = parseOrderDateInput(rawInput);
+  if(!parsed.ok){
+    showError("Ngày đặt hàng không hợp lệ — nhập dạng DD-MM-YY (vd: 15-12-26).");
+    if(fromBlur){
+      editingOrderDateIds.delete(orderId);
+      render();
+    }
+    return false;
+  }
+  const items = allTasks.filter(t => orderKey(t) === orderId);
+  try{
+    for(const it of items){
+      await updateDoc(doc(db, "tasks", it.id), { orderDate: parsed.value, updatedAt: serverTimestamp() });
+    }
+    editingOrderDateIds.delete(orderId);
+    render();
+    return true;
+  }catch(e){
+    showError("Không lưu được ngày đặt hàng: " + e.message);
+    return false;
+  }
 }
 
 // =====================================================================
@@ -3552,12 +3846,24 @@ function armCarrierGuard(restart){
 }
 ["pointerdown", "keydown", "scroll", "touchstart", "wheel"].forEach(ev =>
   window.addEventListener(ev, () => { if(carrierIdleTimer) armCarrierGuard(true); }, { passive: true, capture: true }));
+// Tự cập nhật đếm ngày & màu đèn giao thông khi treo app qua 00:00 (không làm
+// gián đoạn nếu người dùng đang mở ô gõ chữ).
+let lastRenderedDay = getLocalTodayIso();
+function refreshIfDayChanged(){
+  const today = getLocalTodayIso();
+  if(today === lastRenderedDay) return;
+  if(editingOrderIds.size || editingCarrierIds.size || editingOrderDateIds.size || openOrderNoteIds.size || locNoteEditing) return;
+  render();
+}
+setInterval(refreshIfDayChanged, 60000);
+
 document.addEventListener("visibilitychange", () => {
   if(document.hidden){ hiddenAt = Date.now(); return; }
   if(hiddenAt && Date.now() - hiddenAt > CARRIER_HIDDEN_MS){
     autoResetCarrierFilter('Đã quay về "Tất cả" vì bạn vừa rời khỏi ứng dụng một lúc — để không bỏ sót đơn của hãng khác.');
   }
   hiddenAt = 0;
+  refreshIfDayChanged();
 });
 function updateCarrierWarn(baseShown, shown){
   const wrap = document.getElementById("carrierWarnWrap");
