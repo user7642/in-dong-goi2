@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Quản lý In & Đóng gói</title>
-<!-- BUILD MARKER: no-manual-add-v1 — 2026-12-07
+<!-- BUILD MARKER: multi-search-v1 — 2026-12-17
      Dùng để xác nhận bản deploy trên GitHub Pages đã cập nhật code lightbox
      mới nhất hay chưa: mở "View Page Source" (Ctrl+U) trên trang thật, tìm
-     chuỗi "BUILD MARKER" — nếu thấy đúng nhãn này (no-manual-add-v1)
+     chuỗi "BUILD MARKER" — nếu thấy đúng nhãn này (multi-search-v1)
      nghĩa là bản mới đã lên; nếu thấy nhãn khác/không thấy dòng này nghĩa
      là GitHub Pages / trình duyệt vẫn đang phục vụ bản cache cũ. Mỗi lần
      đẩy thay đổi thật sự lên, đổi số hiệu (v1 -> v2...) để so sánh nhanh. -->
@@ -743,6 +743,21 @@
     border:none;border-radius:6px;background:var(--amber);color:#1a1d21;font-weight:700;
     font-size:12.5px;padding:7px 12px;cursor:pointer;
   }
+
+  /* ================= Bảng kết quả tìm nhiều mã ================= */
+  .multiPanel{
+    display:none;max-width:var(--maxw);margin:0 auto;padding:8px 16px 10px;
+    background:var(--card);border-bottom:1px solid var(--border);color:var(--text);
+    font-size:13px;line-height:1.45;overflow-wrap:anywhere;
+  }
+  .multiPanel .mp-head{font-weight:700;}
+  .multiPanel .mp-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:5px;}
+  .multiPanel .mp-warn{color:var(--amber);font-weight:600;}
+  .multiPanel .mp-bad{color:var(--red);}
+  .multiPanel button{
+    border:1px solid var(--blue);background:var(--blue-bg);color:var(--blue);
+    border-radius:6px;padding:5px 10px;font-size:12.5px;font-weight:700;cursor:pointer;
+  }
 </style>
 </head>
 <body>
@@ -773,6 +788,7 @@
 <div class="searchbar">
   <input type="text" id="searchTask" placeholder="🔍 Tìm theo tên, tên đơn, mã đơn hoặc ghi chú...">
 </div>
+<div class="multiPanel" id="multiPanel" aria-live="polite"></div>
 
 <main>
   <div class="quicklink"><a href="catalog.html">+ Thêm danh sách công việc</a></div>
@@ -1131,6 +1147,21 @@ document.getElementById("searchTask").addEventListener("input", e => {
   searchTerm = e.target.value.trim().toLowerCase();
   render();
 });
+// Ô input text tự bỏ xuống dòng khi dán → dán danh sách nhiều dòng thì đổi thành dấu phẩy.
+document.getElementById("searchTask").addEventListener("paste", e => {
+  const text = (e.clipboardData && e.clipboardData.getData("text")) || "";
+  const lines = text.split(/[\r\n]+/).map(x => x.trim()).filter(Boolean);
+  if(lines.length < 2) return;   // 1 dòng: để trình duyệt dán như bình thường
+  e.preventDefault();
+  const el = e.target;
+  const start = el.selectionStart, end = el.selectionEnd;
+  let ins = lines.join(",");
+  const before = el.value.slice(0, start).trim(), after = el.value.slice(end).trim();
+  if(before && !/[,;]$/.test(before)) ins = "," + ins;
+  if(after && !/^[,;]/.test(after)) ins += ",";
+  el.setRangeText(ins, start, end, "end");
+  el.dispatchEvent(new Event("input"));
+});
 
 // ---- Realtime listener ----
 const q = query(tasksCol, orderBy("createdAt", "asc"));
@@ -1390,14 +1421,90 @@ function getShown(){
   // công qua nút "Làm sạch" khi cần.
   else shown = allTasks.filter(t => t.status === "xong").slice().reverse(); // mới bàn giao xếp trước
 
+  refreshMultiSearch();
   if(searchTerm) shown = shown.filter(matchesSearch);
   return shown;
+}
+
+// ---- Tìm nhiều mã (ô tìm kiếm có dấu "," hoặc ";") ----
+const MIN_CODE_LEN = 3;
+const TAB_LABEL = { in: "Chờ xử lý", dong_goi: "Chờ bàn giao", xong: "Đã bàn giao" };
+let multiSearch = null;   // null = đang tìm kiểu thường
+
+// Tra từng mã trên CẢ 3 tab, chỉ theo mã vận đơn (orderName) và mã ngắn trên thẻ.
+function refreshMultiSearch(){
+  if(!/[,;]/.test(searchTerm)){ multiSearch = null; return; }
+  const codes = Array.from(new Set(searchTerm.split(/[,;]/).map(c => c.trim()).filter(Boolean)));
+  const results = codes.map(code => {
+    if(code.length < MIN_CODE_LEN) return { code, short: true, hits: [] };
+    const find = test => allTasks.filter(t =>
+      Object.values(TAB_STATUS).includes(t.status) &&
+      [(t.orderName || "").trim(), shortOrderId(orderKey(t))].some(v => test(v.toLowerCase())));
+    let hits = find(v => v.endsWith(code));              // ưu tiên khớp đuôi
+    if(!hits.length) hits = find(v => v.includes(code)); // cả 3 tab không có mới tìm ở giữa
+    return { code, short: false, hits };
+  });
+  const keys = new Set();
+  results.forEach(r => r.hits.forEach(t => keys.add(orderKey(t))));
+  multiSearch = { results, keys };
+}
+
+// Bảng nhỏ dưới ô tìm kiếm. Mọi chữ người dùng gõ đều gán bằng textContent.
+function renderMultiPanel(shown){
+  const panel = document.getElementById("multiPanel");
+  panel.textContent = "";
+  panel.style.display = multiSearch ? "block" : "none";
+  if(!multiSearch) return;
+  const add = (cls, text) => {
+    const d = document.createElement("div");
+    d.className = cls;
+    const span = document.createElement("span");
+    span.textContent = text;
+    d.appendChild(span);
+    panel.appendChild(d);
+    return d;
+  };
+  const addBtn = (row, text, onClick) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = text;
+    b.addEventListener("click", onClick);
+    row.appendChild(b);
+  };
+  const valid = multiSearch.results.filter(r => !r.short);
+  const visible = new Set(shown.map(orderKey));
+  const found = valid.filter(r => r.hits.some(t => visible.has(orderKey(t))));
+  if(valid.length) add("mp-head", `Thấy ${found.length}/${valid.length} mã ở tab này`);
+  else if(!multiSearch.results.length) add("mp-head", "Gõ mã cần tìm (ít nhất 3 ký tự).");
+
+  multiSearch.results.forEach(r => {
+    if(r.short){ add("mp-row mp-warn", `${r.code}: cần ít nhất ${MIN_CODE_LEN} ký tự`); return; }
+    // Số đơn (không phải số sản phẩm) trúng mã này ở từng tab
+    const perTab = Object.keys(TAB_STATUS)
+      .map(tab => ({ tab, n: countOrders(r.hits.filter(t => t.status === TAB_STATUS[tab])) }))
+      .filter(x => x.n > 0);
+    const total = perTab.reduce((sum, x) => sum + x.n, 0);
+    if(total >= 2){
+      add("mp-row mp-warn", `⚠️ ${r.code} trùng ${total} đơn (` +
+        perTab.map(x => `${TAB_LABEL[x.tab]}: ${x.n}`).join(", ") + ")");
+    }
+    if(found.includes(r)) return;
+    if(!total){ add("mp-row mp-bad", `${r.code}: không tìm thấy, kiểm tra lại mã`); return; }
+    if(perTab.some(x => x.tab === currentTab)){
+      addBtn(add("mp-row", `${r.code}: bị bộ lọc hãng che`), "Hiện tất cả",
+        () => { carrierFilter = "all"; render(); });
+    }
+    perTab.filter(x => x.tab !== currentTab).forEach(x => {
+      addBtn(add("mp-row", `${r.code}: đang ở tab ${TAB_LABEL[x.tab]}`), "Xem",
+        () => document.querySelector(`.tab[data-tab="${x.tab}"]`).click());
+    });
+  });
 }
 
 // 1 task có khớp từ khóa tìm kiếm hiện tại không (tên, tên đơn, ghi chú, hoặc MÃ NGẮN của đơn —
 // 5 ký tự cuối orderId như hiện ở header và trong tin nhắn "Đã in xong: a65v3"). Chỉ so với mã
 // ngắn, không so với cả orderId (phần đầu "o_…" là giờ tạo, gõ "o" sẽ khớp mọi đơn).
 function matchesSearch(t){
+  if(multiSearch) return multiSearch.keys.has(orderKey(t));
   return (t.name || "").toLowerCase().includes(searchTerm) ||
     (t.orderName || "").toLowerCase().includes(searchTerm) ||
     (t.note || "").toLowerCase().includes(searchTerm) ||
@@ -1412,6 +1519,7 @@ function getActiveLabelGroups(){
   const status = currentTab === "in" ? "cho_in" : currentTab === "dong_goi" ? "cho_dong_goi" : null;
   if(!status) return [];
   let tasks = allTasks.filter(t => t.status === status);
+  refreshMultiSearch();
   if(searchTerm) tasks = tasks.filter(matchesSearch);
   return groupShown(tasks).filter(g => g.shipLabelUrl);
 }
@@ -1590,6 +1698,7 @@ function render(){
     const visible = new Set(shown.map(orderKey));
     selected.forEach(id => { if(!visible.has(id)) selected.delete(id); });
   }
+  renderMultiPanel(shown);
   updateDupWarning();
   updateLabelButtons();
   updateBatchBar();
@@ -1629,7 +1738,8 @@ function render(){
   }
 
   if(shown.length === 0){
-    const emptyMsg = searchTerm ? "Không tìm thấy việc nào khớp."
+    const emptyMsg = multiSearch ? "Không có đơn khớp để hiện ở tab này."
+      : searchTerm ? "Không tìm thấy việc nào khớp.<br>Thêm dấu , để tìm ở mọi tab."
       : currentTab === "in" ? "Chưa có việc nào. Bấm “+ Thêm danh sách công việc” để thêm."
       : carrierFilter !== "all" ? "Không có đơn nào thuộc hãng này."
       : currentTab === "dong_goi" ? "Chưa có đơn nào chờ bàn giao."
