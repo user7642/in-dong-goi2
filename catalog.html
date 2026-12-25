@@ -946,13 +946,15 @@ body[data-current-mode="manage"] #manageViewSwitch{display:flex !important;}
       2) 1 tầng phân loại: <b>Tên sản phẩm | lựa chọn 1, lựa chọn 2</b><br>
       3) 2 tầng phân loại: <b>Tên sản phẩm | giá trị tầng 1a, giá trị tầng 1b | giá trị tầng 2a, giá trị tầng 2b</b><br>
       Ảnh / link (tùy chọn): ghi ngay dưới dòng sản phẩm, mỗi dòng <b>![Tên](URL ảnh)</b> hoặc <b>[Tên](URL link file in)</b>. Tên để trống hoặc = tên sản phẩm → gắn <b>chung</b>; = tên phân loại (vd MS1) → gắn <b>riêng</b>. Bấm <b>⤢ Mở rộng</b> để dùng ✨ Auto, ＋ Ảnh, ＋ Link.<br>
-      Ô này <b>chỉ tạo sản phẩm mới</b>: sản phẩm đã có không bị gộp hay ghi đè (nếu trùng tên sẽ hỏi Thêm mới / Bỏ qua / Hủy). Muốn sửa sản phẩm đã có, dùng nút ✏️ trong danh sách.<br>
+      Ô này hỗ trợ cả <b>tạo mới</b> lẫn <b>cập nhật ghi đè</b>: nếu trùng tên với sản phẩm đã có, hệ thống sẽ hỏi chọn <b>Cập nhật (ghi đè, giữ nguyên thứ tự)</b> / <b>Thêm mới "(2)"</b> / <b>Bỏ qua</b> / <b>Hủy</b>. Có thể bấm <b>📂 Nạp file .txt</b> để mở thẳng file sao lưu từ máy.<br>
       ⚠️ Dấu <b>|</b> và <b>,</b> luôn được hiểu là dấu phân cách ở dòng sản phẩm — không dùng chúng bên trong tên sản phẩm hay tên 1 lựa chọn (kể cả số thập phân, vd viết "21.5" thay vì "21,5" để tránh bị tách thành 2 lựa chọn riêng).
     </p>
     </details>
     <textarea id="bulkInput" placeholder="Bút chì màu 12 màu&#10;Lược sử Việt Nam | A0, A1, A2, A3&#10;Bộ tranh kỹ năng an toàn | An toàn trong nhà, An toàn ngoài trời | A2 (60x42 cm), A3 (42x30 cm)"></textarea>
+    <input type="file" id="bulkFileInput" accept=".txt,text/plain" style="display:none;">
     <div class="row row-nowrap" style="margin-top:8px;">
       <button class="btn-blue" id="bulkBtn" style="flex:1;">Nhập danh sách</button>
+      <button class="btn-outline" id="bulkFileBtn" type="button" style="flex:1;" title="Chọn file .txt từ máy để nạp nhanh vào ô nhập">📂 Nạp file .txt</button>
       <button class="btn-outline" id="expandBtn" type="button" style="flex:1;">⤢ Mở rộng</button>
     </div>
     <div class="status" id="bulkStatus"></div>
@@ -1027,7 +1029,7 @@ body[data-current-mode="manage"] #manageViewSwitch{display:flex !important;}
   <div class="muted" id="editorDesc">Định dạng: <b>Tên</b> (không phân loại) · <b>Tên | a, b</b> (1 tầng) · <b>Tên | a, b | c, d</b> (2 tầng)</div>
   <textarea id="editorTextarea"></textarea>
   <div class="row" id="editorTools"><button class="btn-outline" id="autoFillBtn" type="button" title="Tự thêm các dòng ![tên]() và [tên]() còn thiếu cho Chung + mọi phân loại, rồi nhảy tới ô trống kế tiếp để dán URL">✨ Auto</button><button class="btn-outline" id="fixBtn" type="button" title="Đã đổi tên tiêu đề / phân loại ở dòng đầu? Bấm để đổi tên ở các dòng ảnh/link bên dưới theo đúng vị trí (giữ nguyên URL)">🔧 Fix</button><button class="btn-outline" id="insImgBtn" type="button">＋ Ảnh</button><button class="btn-outline" id="insLinkBtn" type="button">＋ Link</button></div>
-  <div class="row" id="bulkTools"><button class="btn-outline" id="bulkCleanBtn" type="button" title="Dọn gọn: bỏ dòng trống, gộp khoảng trắng thừa, chuẩn hóa dấu | và ,, bỏ lựa chọn trùng trong 1 tầng và dòng trùng hệt nhau">🧹 Dọn</button><button class="btn-outline" id="bulkDropBadBtn" type="button" title="Xóa các dòng sai định dạng (sẽ bị bỏ qua khi nhập)">🗑 Bỏ dòng lỗi</button></div>
+  <div class="row" id="bulkTools"><button class="btn-outline" id="bulkCleanBtn" type="button" title="Dọn gọn: bỏ dòng trống, gộp khoảng trắng thừa, chuẩn hóa dấu | và ,, bỏ lựa chọn trùng trong 1 tầng và dòng trùng hệt nhau">🧹 Dọn</button><button class="btn-outline" id="bulkDropBadBtn" type="button" title="Xóa các dòng sai định dạng (sẽ bị bỏ qua khi nhập)">🗑 Bỏ dòng lỗi</button><button class="btn-outline" id="bulkFileEditorBtn" type="button" title="Chọn file .txt từ máy để nạp trực tiếp vào khung này">📂 Nạp .txt</button></div>
   <div id="editorPreview"></div>
   <div class="editor-actions">
     <button class="btn-outline" id="editorCancel">Hủy</button>
@@ -1049,8 +1051,9 @@ body[data-current-mode="manage"] #manageViewSwitch{display:flex !important;}
     <h3>⚠️ Có sản phẩm bị trùng tên</h3>
     <p id="dupDesc"></p>
     <ul id="dupList"></ul>
-    <p>Sản phẩm đã có chỉ được chỉnh sửa qua nút ✏️ (nhập danh sách không gộp hay ghi đè).</p>
+    <p>Chọn cách xử lý: <b>Cập nhật (ghi đè)</b> sẽ thay toàn bộ phân loại, ảnh và link của sản phẩm trùng nhưng giữ nguyên vị trí sắp xếp hiện tại.</p>
     <div class="dup-actions">
+      <button class="btn-green" id="dupOverwriteBtn" type="button">🔄 Cập nhật (ghi đè SP trùng, giữ nguyên thứ tự)</button>
       <button class="btn-blue" id="dupAddBtn" type="button">➕ Thêm mới (tạo sản phẩm riêng, tự thêm "(2)" vào tên)</button>
       <button class="btn-outline" id="dupSkipBtn" type="button">⏭ Bỏ qua các sản phẩm trùng, nhập phần còn lại</button>
       <button class="btn-outline" id="dupCancelBtn" type="button">↩ Hủy, quay lại chỉnh</button>
@@ -2154,7 +2157,7 @@ function renderBulkPreview(){
     if(!b.parsed) return `<div class="bblk"><div class="bv k-bad"><span class="bs">⚠️ Lỗi</span><span class="bn" title="${escapeHtml(b.t)}">${escapeHtml(b.t)}</span><span class="bd">sai định dạng — sẽ bị bỏ qua</span></div></div>`;
     const kind = b.dup ? "miss" : "new";
     const label = b.dup ? "⚠️ Trùng" : "➕ Mới";
-    const note = b.dupCatalog ? "đã có trong danh mục — chỉ sửa qua ✏️"
+    const note = b.dupCatalog ? "đã có trong danh mục — bấm Nhập để chọn Ghi đè / Thêm mới / Bỏ qua"
       : b.dupPaste ? "trùng với sản phẩm phía trên trong danh sách"
       : describe(b.parsed);
     const errs = b.badLines.map(x => `<div class="pe">⚠️ ${escapeHtml(x.msg)}</div>`).join("");
@@ -3140,7 +3143,7 @@ document.getElementById("topDelBtn").addEventListener("click", async () => {
   }
 });
 
-// Hộp thoại hỏi khi có sản phẩm trùng tên: trả về "add" | "skip" | "cancel".
+// Hộp thoại hỏi khi có sản phẩm trùng tên: trả về "overwrite" | "add" | "skip" | "cancel".
 function askDuplicateChoice(names){
   return new Promise(resolve => {
     const ov = document.getElementById("dupOverlay");
@@ -3150,21 +3153,63 @@ function askDuplicateChoice(names){
       + (names.length > 8 ? `<li>… và ${names.length - 8} sản phẩm nữa</li>` : "");
     const done = v => {
       ov.classList.remove("show");
+      document.getElementById("dupOverwriteBtn").onclick = null;
       document.getElementById("dupAddBtn").onclick = null;
       document.getElementById("dupSkipBtn").onclick = null;
       document.getElementById("dupCancelBtn").onclick = null;
+      document.removeEventListener("keydown", onKey);
       resolve(v);
     };
+    const onKey = e => { if(e.key === "Escape") done("cancel"); };
+    document.getElementById("dupOverwriteBtn").onclick = () => done("overwrite");
     document.getElementById("dupAddBtn").onclick = () => done("add");
     document.getElementById("dupSkipBtn").onclick = () => done("skip");
     document.getElementById("dupCancelBtn").onclick = () => done("cancel");
+    document.addEventListener("keydown", onKey);
     ov.classList.add("show");
   });
 }
 
-// Nhập danh sách CHỈ TẠO MỚI sản phẩm (kèm ảnh/link nếu có dòng ![]() / []() bên dưới).
-// Sản phẩm đã có không bị gộp hay ghi đè — trùng tên thì hỏi: thêm mới / bỏ qua / hủy.
-document.getElementById("bulkBtn").addEventListener("click", async () => {
+// Nạp trực tiếp file .txt từ máy vào ô #bulkInput (hoặc #editorTextarea khi đang mở khung Mở rộng).
+let bulkFileTarget = "main";
+const bulkFileInput = document.getElementById("bulkFileInput");
+document.getElementById("bulkFileBtn").addEventListener("click", () => {
+  bulkFileTarget = "main";
+  bulkFileInput.click();
+});
+document.getElementById("bulkFileEditorBtn").addEventListener("click", () => {
+  bulkFileTarget = "editor";
+  bulkFileInput.click();
+});
+bulkFileInput.addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if(!file) return;
+  try{
+    const text = (await file.text()).replace(/^\uFEFF/, "");
+    const { blocks } = parseBulkBlocks(text);
+    const validCount = blocks.filter(b => b.parsed).length;
+    const dupCount = blocks.filter(b => b.parsed && b.dupCatalog).length;
+    if(bulkFileTarget === "editor" && editorBulk){
+      document.getElementById("editorTextarea").value = text;
+      refreshEditorPreview();
+      flashBtn(document.getElementById("bulkFileEditorBtn"), `✓ ${validCount} SP`);
+    } else {
+      document.getElementById("bulkInput").value = text;
+      const statusEl = document.getElementById("bulkStatus");
+      statusEl.textContent = `Đã nạp "${file.name}" (${validCount} sản phẩm${dupCount ? `, ${dupCount} trùng tên sẽ hỏi Ghi đè` : ""}). Bấm "Nhập danh sách" để áp dụng.`;
+      statusEl.className = "status ok";
+    }
+  }catch(err){
+    const statusEl = document.getElementById("bulkStatus");
+    statusEl.textContent = "Không đọc được file .txt: " + err.message;
+    statusEl.className = "status err";
+  }
+});
+
+// Nhập danh sách: hỗ trợ tạo mới VÀ cập nhật ghi đè sản phẩm trùng (giữ nguyên ID + thứ tự order).
+const bulkBtnEl = document.getElementById("bulkBtn");
+bulkBtnEl.addEventListener("click", async () => {
   const raw = document.getElementById("bulkInput").value;
   const statusEl = document.getElementById("bulkStatus");
   const { blocks, orphans } = parseBulkBlocks(raw);
@@ -3176,24 +3221,60 @@ document.getElementById("bulkBtn").addEventListener("click", async () => {
   const valid = blocks.filter(b => b.parsed);
   const badBlocks = blocks.length - valid.length;
   const badLines = blocks.reduce((n, b) => n + b.badLines.length, 0) + orphans.length;
-  let created = 0, skippedDup = 0;
+  let created = 0, updated = 0, skippedDup = 0;
   try{
     let choice = "add";
     const dups = valid.filter(b => b.dup);
     if(dups.length){
       choice = await askDuplicateChoice(dups.map(b => b.parsed.name));
       if(choice === "cancel"){
-        statusEl.textContent = "Đã hủy nhập — chưa có gì được thêm. Chỉnh lại danh sách rồi nhập lại.";
+        statusEl.textContent = "Đã hủy nhập — chưa có gì thay đổi. Chỉnh lại danh sách rồi nhập lại.";
         statusEl.className = "status err";
         return;
       }
     }
+    bulkBtnEl.disabled = true;
+    statusEl.className = "status";
     await ensureOrderMigration();
     let nextOrder = getMaxOrder() + ORDER_STEP;
+    // Ánh xạ tên thường -> doc.id của danh mục hiện có (dùng cho chế độ ghi đè).
+    const existingByName = new Map();
+    const initialIds = new Set();
+    allProducts.forEach(p => {
+      const k = p.name.toLowerCase();
+      if(!existingByName.has(k)) existingByName.set(k, p.id);
+      initialIds.add(p.id);
+    });
+    const updatedIds = new Set();
     // Tên đã dùng (danh mục hiện có + sản phẩm vừa tạo trong lượt này) để tạo tên "(2)" không trùng.
-    const used = new Set(allProducts.map(p => p.name.toLowerCase()));
-    for(const b of valid){
+    const used = new Set(existingByName.keys());
+
+    for(let idx = 0; idx < valid.length; idx++){
+      const b = valid[idx];
+      const r = b.r;
+      const key = b.parsed.name.toLowerCase();
+      statusEl.textContent = `Đang xử lý (${idx + 1}/${valid.length}): ${b.parsed.name}...`;
+
+      if(choice === "overwrite" && existingByName.has(key)){
+        const targetId = existingByName.get(key);
+        await updateDoc(doc(db, "catalog", targetId), {
+          name: b.parsed.name,
+          variants: b.parsed.variants,
+          tiers: tiersToFirestore(b.parsed.tiers),
+          image: r.image,
+          link: r.link,
+          variantImages: r.variantImages,
+          variantLinks: r.variantLinks
+        });
+        if(initialIds.has(targetId) && !updatedIds.has(targetId)){
+          updatedIds.add(targetId);
+          updated++;
+        }
+        continue;
+      }
+
       if(b.dup && choice === "skip"){ skippedDup++; continue; }
+
       let name = b.parsed.name;
       if(used.has(name.toLowerCase())){
         let n = 2;
@@ -3201,18 +3282,24 @@ document.getElementById("bulkBtn").addEventListener("click", async () => {
         name = `${name} (${n})`;
       }
       used.add(name.toLowerCase());
-      const r = b.r;
-      await addDoc(catalogCol, {
+      const docRef = await addDoc(catalogCol, {
         name, variants: b.parsed.variants, tiers: tiersToFirestore(b.parsed.tiers), order: nextOrder,
         image: r.image, link: r.link, variantImages: r.variantImages, variantLinks: r.variantLinks
       });
+      if(choice === "overwrite" && !existingByName.has(key)){
+        existingByName.set(key, docRef.id);
+      }
       nextOrder += ORDER_STEP;
       created++;
     }
-    const parts = [`${created} sp mới`];
+
+    const parts = [];
+    if(updated) parts.push(`${updated} sp đã cập nhật`);
+    if(created) parts.push(`${created} sp mới`);
     if(skippedDup) parts.push(`${skippedDup} sp trùng bị bỏ qua`);
     if(badBlocks) parts.push(`${badBlocks} dòng sản phẩm bỏ qua (sai định dạng)`);
     if(badLines) parts.push(`${badLines} dòng ảnh/link bỏ qua (sai cú pháp hoặc không khớp)`);
+    if(!parts.length) parts.push("không có thay đổi nào");
     statusEl.textContent = "Xong: " + parts.join(", ") + ".";
     statusEl.className = "status ok";
     document.getElementById("bulkInput").value = "";
@@ -3220,6 +3307,8 @@ document.getElementById("bulkBtn").addEventListener("click", async () => {
   }catch(e){
     statusEl.textContent = "Lỗi khi nhập danh sách: " + e.message;
     statusEl.className = "status err";
+  }finally{
+    bulkBtnEl.disabled = false;
   }
 });
 
@@ -3230,7 +3319,7 @@ const BULK_FORMAT_HELP = `Mỗi dòng 1 sản phẩm, hỗ trợ 3 kiểu:<br>
       2) 1 tầng phân loại: <b>Tên sản phẩm | lựa chọn 1, lựa chọn 2</b><br>
       3) 2 tầng phân loại: <b>Tên sản phẩm | giá trị tầng 1a, giá trị tầng 1b | giá trị tầng 2a, giá trị tầng 2b</b><br>
       Ảnh / link (tùy chọn): ghi ngay dưới dòng sản phẩm, mỗi dòng <b>![Tên](URL ảnh)</b> hoặc <b>[Tên](URL link file in)</b>. Tên để trống hoặc = tên sản phẩm → gắn <b>chung</b>; = tên phân loại (vd MS1) → gắn <b>riêng</b>. Dùng ✨ Auto / ＋ Ảnh / ＋ Link bên dưới (tác động lên sản phẩm đang có con trỏ).<br>
-      Ô này <b>chỉ tạo sản phẩm mới</b>: sản phẩm đã có không bị gộp hay ghi đè (nếu trùng tên sẽ hỏi Thêm mới / Bỏ qua / Hủy). Muốn sửa sản phẩm đã có, dùng nút ✏️ trong danh sách.<br>
+      Ô này hỗ trợ cả <b>tạo mới</b> lẫn <b>cập nhật ghi đè</b>: nếu trùng tên với sản phẩm đã có, hệ thống sẽ hỏi chọn <b>Cập nhật (ghi đè, giữ nguyên thứ tự)</b> / <b>Thêm mới "(2)"</b> / <b>Bỏ qua</b> / <b>Hủy</b>. Có thể bấm <b>📂 Nạp file .txt</b> để mở thẳng file sao lưu từ máy.<br>
       ⚠️ Dấu <b>|</b> và <b>,</b> luôn được hiểu là dấu phân cách ở dòng sản phẩm — không dùng chúng bên trong tên sản phẩm hay tên 1 lựa chọn (kể cả số thập phân, vd viết "21.5" thay vì "21,5" để tránh bị tách thành 2 lựa chọn riêng).`;
 
 document.getElementById("exportBtn").addEventListener("click", () => {
