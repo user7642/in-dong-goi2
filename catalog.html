@@ -863,21 +863,31 @@ body[data-current-mode="task"] #viewSwitch { display: flex !important; }
 body[data-current-mode="manage"] #manageViewSwitch{display:flex !important;}
 .mvswBtn{padding:6px 10px;font-size:14px;line-height:1;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text);cursor:pointer;}
 .mvswBtn.active{background:var(--blue-bg);border-color:var(--blue);color:var(--blue);}
+.mfoldAllBtn{padding:6px 9px;font-size:12px;line-height:1;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text);cursor:pointer;white-space:nowrap;}
+.mfoldAllBtn:hover:not(:disabled){background:var(--blue-bg);border-color:var(--blue);color:var(--blue);}
+.mfoldAllBtn:disabled{opacity:.4;cursor:not-allowed;}
 
-/* ---- Tab Quản lý: chế độ LIST 2 tầng (sản phẩm cha + dòng con phân loại) ---- */
+/* ---- Tab Quản lý: chế độ LIST kiểu duyệt font Inkscape (thu gọn mặc định, bấm ▸ bung đủ 100%) ---- */
 .mlist{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--card);}
 .mprod{position:relative;border-bottom:1px solid var(--border);}
 .mprod:last-child{border-bottom:none;}
 .mprod.sel{background:var(--blue-bg);}
-.mprow{display:flex;align-items:center;gap:10px;padding:10px 12px;}
+.mprow{display:flex;align-items:center;gap:10px;padding:10px 12px;transition:background .12s ease;}
+.mprow.mfoldable{cursor:pointer;}
+.mprow.mfoldable:hover{background:var(--hover-bg);}
 .mno{font-size:12px;font-weight:700;color:var(--muted);min-width:26px;flex-shrink:0;}
 .mrchk{width:20px;height:20px;flex-shrink:0;accent-color:var(--blue);}
+.mfoldBtn{width:26px;height:26px;padding:0;border-radius:6px;background:transparent;border:1px solid var(--border);color:var(--muted);font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;transition:background .12s ease,color .12s ease,border-color .12s ease;}
+.mfoldBtn:hover,.mfoldBtn.open{background:var(--blue-bg);color:var(--blue);border-color:var(--blue);}
+.mfoldSpacer{width:26px;height:26px;flex-shrink:0;display:inline-block;}
 .mthumb,.mcthumb{flex-shrink:0;background:#fff;border:1px solid var(--border);border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:10px;text-align:center;}
 .mthumb{width:56px;height:56px;}
 .mcthumb{width:46px;height:46px;}
 .mthumb img,.mcthumb img{width:auto;height:auto;max-width:84%;max-height:84%;object-fit:contain;display:block;cursor:zoom-in;}
 .mpmain{flex:1;min-width:0;}
 .mpname{font-size:14.5px;font-weight:600;line-height:1.35;word-break:break-word;}
+.mpsub{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35;word-break:break-word;}
+.mcount{display:inline-flex;align-items:center;padding:1px 7px;margin-left:6px;border-radius:999px;font-size:11px;font-weight:600;vertical-align:middle;background:var(--blue-bg);color:var(--blue);white-space:nowrap;}
 .mbadge{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:middle;border:1px solid transparent;white-space:nowrap;}
 .mbadge.b-common{background:var(--green-bg);color:var(--green);border-color:var(--green);}
 .mbadge.b-cover{background:var(--amber-bg);color:var(--amber);border-color:var(--amber);}
@@ -887,19 +897,18 @@ body[data-current-mode="manage"] #manageViewSwitch{display:flex !important;}
 .mpact .mDel{color:var(--red);}
 .mpact .mOrd{padding:7px 8px;}
 .mpact button:disabled{opacity:.3;cursor:default;}
-.mchildren{margin:0 12px 10px 38px;border-left:2px dashed var(--border);padding-left:10px;}
+.mchildren{margin:0 12px 10px 68px;border-left:2px dashed var(--border);padding-left:10px;}
 .mcrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--border);}
 .mcrow:first-child{border-top:none;}
 .mcpills{display:flex;flex-wrap:wrap;gap:5px;min-width:0;}
 .mpill{display:inline-flex;align-items:center;gap:5px;background:var(--gray-bg);border:1px solid var(--border);border-radius:999px;padding:3px 10px;font-size:12px;max-width:100%;word-break:break-word;}
 .mpill .mpl{text-decoration:none;font-size:12px;}
 .mpill.nolink{opacity:.85;}
-.mmoreBtn{background:none;color:var(--blue);font-size:12.5px;padding:6px 0 2px;font-weight:600;}
 .mlist .mmenu{bottom:auto;top:52px;right:10px;}
 @media (max-width:520px){
   .mprow{flex-wrap:wrap;gap:8px;padding:10px;}
-  .mno{display:none;}
-  .mpmain{flex:1 1 calc(100% - 120px);}
+  .mno,.mfoldSpacer{display:none;}
+  .mpmain{flex:1 1 calc(100% - 140px);}
   .mpact{width:100%;justify-content:flex-end;}
   .mpact button{flex:1;}
   .mchildren{margin-left:12px;}
@@ -966,6 +975,7 @@ body[data-current-mode="manage"] #manageViewSwitch{display:flex !important;}
       <div class="viewSwitch" id="manageViewSwitch">
         <button class="mvswBtn" data-mview="grid" type="button" title="Xem lưới">▦</button>
         <button class="mvswBtn" data-mview="list" type="button" title="Xem danh sách">☰</button>
+        <button class="mfoldAllBtn" id="manageToggleAllBtn" type="button" title="Mở rộng hoặc thu gọn toàn bộ sản phẩm có phân loại" style="display:none;">▸ Mở hết</button>
       </div>
       <div class="viewSwitch" id="viewSwitch">
         <button class="vswBtn" data-view="grid" type="button" title="Xem lưới">▦</button>
@@ -1243,8 +1253,10 @@ let viewMode = "image";
 let manageView = (function(){
   try{ return localStorage.getItem("manage-view") === "list" ? "list" : "grid"; }catch(e){ return "grid"; }
 })();
-// Sản phẩm đang bung hết phân loại ("Xem thêm") ở list view.
+// Sản phẩm đang bung phân loại ở Tab Quản lý (List kiểu Inkscape: mặc định thu gọn 100%).
 const expandedManage = new Set();
+// Sản phẩm người dùng chủ động gập lại khi đang tìm kiếm phân loại con.
+const searchFoldedManage = new Set();
 // Ở chế độ xem ảnh: id sản phẩm đang mở overlay chọn phân loại trên điện
 // thoại (chạm để bật/tắt, vì không có hover thật như máy tính).
 let openImageCardId = null;
@@ -1268,6 +1280,7 @@ function applyModeUI(){
   sortModeBtn.textContent = sortMode ? "✅ Xong sắp xếp" : "🔀 Sắp xếp";
   sortModeBtn.classList.toggle("active", sortMode);
   document.getElementById("gomGroup").style.display = isManage ? "none" : "flex";
+  updateManageToggleAllBtn();
   syncFloatingBar();
 }
 // Thanh hành động nổi (#selectAllRow) chỉ hiện ở tab Quản lý, ngoài chế độ
@@ -1506,7 +1519,10 @@ function isValidHttpUrl(str){
   return url.protocol === "http:" || url.protocol === "https:";
 }
 
-document.getElementById("searchBox").addEventListener("input", renderList);
+document.getElementById("searchBox").addEventListener("input", () => {
+  searchFoldedManage.clear();
+  renderList();
+});
 
 function parseLine(line){
   const parts = line.split("|").map(s => s.trim());
@@ -2422,8 +2438,30 @@ document.getElementById("editorTextarea").addEventListener("input", refreshEdito
 function openUrl(u){ if(u) window.open(u, "_blank", "noopener"); }
 
 // ===== Tab Quản lý: LIST VIEW 2 tầng =====
+function updateManageToggleAllBtn(filtered){
+  const btn = document.getElementById("manageToggleAllBtn");
+  if(!btn) return;
+  const show = mode === "manage" && manageView === "list" && !sortMode;
+  btn.style.display = show ? "inline-flex" : "none";
+  if(!show) return;
+  const kw = document.getElementById("searchBox").value.trim().toLowerCase();
+  const list = filtered || getFiltered();
+  let totalFoldable = 0, openCount = 0;
+  list.forEach(p => {
+    const groups = manageGroups(p);
+    if(!groups.length) return;
+    totalFoldable++;
+    const autoOpen = manageMatchesChildVariant(groups, kw) && !searchFoldedManage.has(p.id);
+    if(expandedManage.has(p.id) || autoOpen) openCount++;
+  });
+  btn.disabled = totalFoldable === 0;
+  const allOpen = totalFoldable > 0 && openCount === totalFoldable;
+  btn.textContent = allOpen ? "▾ Thu gọn hết" : "▸ Mở hết";
+  btn.dataset.allOpen = allOpen ? "1" : "0";
+}
 function updateManageViewSwitch(){
   document.querySelectorAll(".mvswBtn").forEach(b => b.classList.toggle("active", b.dataset.mview === manageView));
+  updateManageToggleAllBtn();
 }
 document.querySelectorAll(".mvswBtn").forEach(b => {
   b.addEventListener("click", () => {
@@ -2433,6 +2471,24 @@ document.querySelectorAll(".mvswBtn").forEach(b => {
     updateManageViewSwitch();
     renderList();
   });
+});
+document.getElementById("manageToggleAllBtn").addEventListener("click", () => {
+  const btn = document.getElementById("manageToggleAllBtn");
+  const filtered = getFiltered();
+  const kw = document.getElementById("searchBox").value.trim().toLowerCase();
+  const shouldClose = btn.dataset.allOpen === "1";
+  searchFoldedManage.clear();
+  if(shouldClose){
+    filtered.forEach(p => {
+      expandedManage.delete(p.id);
+      if(kw) searchFoldedManage.add(p.id);
+    });
+  } else {
+    filtered.forEach(p => {
+      if(manageGroups(p).length > 0) expandedManage.add(p.id);
+    });
+  }
+  renderList();
 });
 
 // Gom các phân loại dùng chung 1 URL ảnh thành 1 nhóm (1 dòng con + nhiều pill).
@@ -2453,33 +2509,48 @@ function manageGroups(p){
   return groups;
 }
 
+// Kiểm tra từ khóa tìm kiếm có khớp nhãn phân loại con nào không (để tự bung dòng đó).
+function manageMatchesChildVariant(groups, kw){
+  if(!kw || !groups.length) return false;
+  return groups.some(g => g.items.some(it => it.label.toLowerCase().includes(kw)));
+}
+
 function renderManageList(filtered){
   const wrap = document.createElement("div");
   wrap.className = "mlist";
+  const kw = sortMode ? "" : document.getElementById("searchBox").value.trim().toLowerCase();
   filtered.forEach((p, idx) => {
     const groups = manageGroups(p);
+    const hasChildren = groups.length > 0;
     const hasOwnImgs = groups.some(g => g.img);
     const thumb = thumbOf(p);
     const vl = p.variantLinks || {};
     const nLinks = Object.values(vl).filter(Boolean).length;
     const anyLink = p.link || Object.values(vl).find(Boolean) || "";
     const first = idx === 0, last = idx === filtered.length - 1;
-    const expanded = expandedManage.has(p.id);
-    const visible = (groups.length > 3 && !expanded) ? groups.slice(0, 3) : groups;
-    const hiddenCount = groups.slice(visible.length).reduce((n, g) => n + g.items.length, 0);
+    const autoOpenForSearch = !sortMode && hasChildren && manageMatchesChildVariant(groups, kw) && !searchFoldedManage.has(p.id);
+    const isOpen = !sortMode && hasChildren && (expandedManage.has(p.id) || autoOpenForSearch);
+    const countPill = hasChildren ? `<span class="mcount">${groups.length} mẫu</span>` : "";
     const badge = hasOwnImgs ? '<span class="mbadge b-cover">Ảnh bìa</span>' : (p.image ? '<span class="mbadge b-common">Ảnh chung</span>' : "");
     const linkChips = (p.link ? `<a class="mlk" href="${escapeHtml(p.link)}" target="_blank" rel="noopener" title="Mở link file in chung">🔗 Link chung</a>` : "")
       + (nLinks ? `<span class="mlk" style="color:var(--muted);" title="${nLinks} link file in riêng theo phân loại">🔗 +${nLinks}</span>` : "");
-    const childrenHtml = visible.map(g => {
+    const tierInfo = (p.tiers && p.tiers.length >= 2)
+      ? p.tiers.map(arr => arr.join(", ")).join("  |  ")
+      : (p.variants && p.variants.length ? p.variants.join(", ") : "");
+    const tierLine = tierInfo ? `<div class="mpsub">${escapeHtml(tierInfo)}</div>` : "";
+    const foldCtrl = sortMode
+      ? ""
+      : (hasChildren
+        ? `<button type="button" class="mfoldBtn${isOpen ? " open" : ""}" title="${isOpen ? "Thu gọn danh sách phân loại" : `Mở ${groups.length} phân loại`}" aria-expanded="${isOpen ? "true" : "false"}">${isOpen ? "▾" : "▸"}</button>`
+        : `<span class="mfoldSpacer" aria-hidden="true"></span>`);
+    const childrenHtml = (hasChildren && isOpen) ? groups.map(g => {
       const names = g.items.map(it => `${it.label}${it.link ? " 🔗" : ""}`).join(", ");
       const pills = g.items.map(it => `<span class="mpill${it.link ? "" : " nolink"}">${escapeHtml(it.label)}${it.link ? ` <a class="mpl" href="${escapeHtml(it.link)}" target="_blank" rel="noopener" title="Mở link file in: ${escapeHtml(it.link)}">🔗</a>` : ""}</span>`).join("");
       const th = g.img
         ? `<img class="zimg" loading="lazy" src="${escapeHtml(cldImgUrl(g.img, 400))}" data-raw="${escapeHtml(g.img)}" data-full="${escapeHtml(g.img)}" data-cap="${escapeHtml(g.items.map(it => it.label).join(", "))}" alt="">`
         : `<span>Chưa có ảnh</span>`;
       return `<div class="mcrow"><div class="mcthumb" title="${escapeHtml(names)}">${th}</div><div class="mcpills">${pills}</div></div>`;
-    }).join("");
-    const moreBtn = groups.length > 3
-      ? `<button type="button" class="mmoreBtn">${expanded ? "Thu gọn ▴" : `Xem thêm ${hiddenCount} phân loại ▾`}</button>` : "";
+    }).join("") : "";
     const actions = sortMode
       ? `<button type="button" class="mOrd mTop" title="Lên đầu" ${first ? "disabled" : ""}>⤒</button><button type="button" class="mOrd mUp" title="Lên 1 bậc" ${first ? "disabled" : ""}>▲</button><button type="button" class="mOrd mDown" title="Xuống 1 bậc" ${last ? "disabled" : ""}>▼</button><button type="button" class="mOrd mBot" title="Xuống cuối" ${last ? "disabled" : ""}>⤓</button>`
       : `<button type="button" class="mEdit" title="Sửa">✏️ Sửa</button><button type="button" class="mDel" title="Xóa">🗑</button><button type="button" class="mMore" title="Thao tác khác">···</button>`;
@@ -2487,14 +2558,15 @@ function renderManageList(filtered){
     el.className = "mprod" + (selected.has(p.id) ? " sel" : "");
     el.dataset.id = p.id;
     el.innerHTML = `
-      <div class="mprow">
+      <div class="mprow${(!sortMode && hasChildren) ? " mfoldable" : ""}">
         <span class="mno">#${idx + 1}</span>
         ${sortMode ? "" : `<input type="checkbox" class="mrchk" ${selected.has(p.id) ? "checked" : ""}>`}
+        ${foldCtrl}
         <div class="mthumb">${thumb ? `<img class="zimg" loading="lazy" src="${escapeHtml(cldImgUrl(thumb, 400))}" data-raw="${escapeHtml(thumb)}" data-full="${escapeHtml(thumb)}" data-cap="${escapeHtml(p.name)}" alt="">` : "<span>Không bìa</span>"}</div>
-        <div class="mpmain"><div class="mpname">${escapeHtml(p.name)}${badge}${linkChips}</div></div>
+        <div class="mpmain"><div class="mpname">${escapeHtml(p.name)}${countPill}${badge}${linkChips}</div>${tierLine}</div>
         <div class="mpact">${actions}</div>
       </div>
-      ${(childrenHtml || moreBtn) ? `<div class="mchildren">${childrenHtml}${moreBtn}</div>` : ""}
+      ${childrenHtml ? `<div class="mchildren">${childrenHtml}</div>` : ""}
       ${openMenuId === p.id && !sortMode ? `<div class="mmenu">
         ${thumb ? `<button type="button" data-act="img">👁 Xem ảnh lớn</button>` : ""}
         ${anyLink ? `<button type="button" data-act="link">🔗 Mở link file in</button>` : ""}
@@ -2504,8 +2576,18 @@ function renderManageList(filtered){
     const q = s => el.querySelector(s);
     const deleteProduct = async () => {
       if(!confirm(`Xóa sản phẩm "${p.name}"?`)) return;
-      try{ await deleteDoc(doc(db, "catalog", p.id)); selected.delete(p.id); cleanupProductState(p.id); expandedManage.delete(p.id); }
+      try{ await deleteDoc(doc(db, "catalog", p.id)); selected.delete(p.id); cleanupProductState(p.id); expandedManage.delete(p.id); searchFoldedManage.delete(p.id); }
       catch(err){ showError("Không xóa được sản phẩm: " + err.message); }
+    };
+    const toggleFold = () => {
+      if(isOpen){
+        expandedManage.delete(p.id);
+        if(kw) searchFoldedManage.add(p.id);
+      } else {
+        expandedManage.add(p.id);
+        searchFoldedManage.delete(p.id);
+      }
+      renderList();
     };
     if(sortMode){
       if(!first){ q(".mTop").addEventListener("click", () => moveToTop(p.id)); q(".mUp").addEventListener("click", () => moveItem(p.id, -1)); }
@@ -2516,6 +2598,14 @@ function renderManageList(filtered){
         el.classList.toggle("sel", e.target.checked);
         updateActionBar(); updateSelectAllState(filtered);
       });
+      if(hasChildren){
+        const fb = q(".mfoldBtn");
+        if(fb) fb.addEventListener("click", e => { e.stopPropagation(); toggleFold(); });
+        q(".mprow").addEventListener("click", e => {
+          if(e.target.closest("a, button, input, img.zimg, .mmenu")) return;
+          toggleFold();
+        });
+      }
       q(".mEdit").addEventListener("click", () => openEditor(p));
       q(".mDel").addEventListener("click", deleteProduct);
       q(".mMore").addEventListener("click", e => { e.stopPropagation(); openMenuId = (openMenuId === p.id) ? null : p.id; renderList(); });
@@ -2531,11 +2621,6 @@ function renderManageList(filtered){
         renderList();
       }));
     }
-    const mb = q(".mmoreBtn");
-    if(mb) mb.addEventListener("click", () => {
-      if(expandedManage.has(p.id)) expandedManage.delete(p.id); else expandedManage.add(p.id);
-      renderList();
-    });
     wrap.appendChild(el);
   });
   return wrap;
@@ -2685,6 +2770,7 @@ function renderList(){
   list.innerHTML = "";
   if(filtered.length === 0){
     list.innerHTML = '<div class="muted">Chưa có sản phẩm nào.</div>';
+    updateManageToggleAllBtn(filtered);
     updateActionBar();
     updateSelectAllState(filtered);
     updateTaskBar();
@@ -2692,6 +2778,7 @@ function renderList(){
   }
   if(true){ // Tab Thêm việc: chỉ còn lưới/ảnh; tab Quản lý: lưới ảnh có nút chức năng
     list.appendChild(isManage ? (manageView === "list" ? renderManageList(filtered) : renderManageGrid(filtered)) : (viewMode === "grid" ? renderGrid(filtered) : renderImageGrid(filtered)));
+    updateManageToggleAllBtn(filtered);
     updateActionBar();
     updateSelectAllState(filtered);
     updateTaskBar();
