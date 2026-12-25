@@ -963,6 +963,265 @@
       color: var(--red);
     }
 
+    /* Tab 4 List kiểu duyệt font Inkscape (thu gọn mặc định, bấm ▸ bung toàn bộ) */
+    .bak-fold-btn {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 6px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background .12s ease, color .12s ease, border-color .12s ease;
+    }
+
+    .bak-fold-btn:hover {
+      background: var(--blue-bg);
+      color: var(--blue);
+      border-color: var(--blue);
+    }
+
+    .bak-fold-btn.open {
+      background: var(--blue-bg);
+      color: var(--blue);
+      border-color: var(--blue);
+    }
+
+    .bak-fold-spacer {
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+
+    .bak-parent-toggle {
+      cursor: pointer;
+    }
+
+    .bak-count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--pill-qty-bg);
+      color: var(--pill-qty-text);
+      white-space: nowrap;
+    }
+
+    /* Tab 4 Dạng Lưới (PA2: thẻ gọn mở popup lưới con + PA3: bung phẳng tất cả ảnh) */
+    .bak-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 12px;
+      padding: 14px;
+    }
+
+    .bak-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color .15s ease, transform .12s ease;
+    }
+
+    .bak-card:hover {
+      border-color: var(--blue);
+    }
+
+    .bak-card-thumb {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--row-bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+
+    .bak-card-thumb.has-img {
+      background: #ffffff;
+    }
+
+    .bak-card-thumb.no-img {
+      cursor: default;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .bak-card-thumb img {
+      width: auto;
+      height: auto;
+      max-width: 84%;
+      max-height: 84%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .bak-card-rank {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: rgba(15, 17, 21, .76);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      pointer-events: none;
+    }
+
+    .bak-card-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .bak-card-badge.cover {
+      background: #b45309;
+    }
+
+    .bak-card-body {
+      padding: 9px 10px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .bak-card-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bak-card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 2.7em;
+    }
+
+    .bak-card-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      min-height: 16px;
+    }
+
+    .bak-card-foot {
+      display: flex;
+      gap: 6px;
+      padding: 8px 10px 10px;
+      border-top: 1px solid var(--border);
+      background: var(--row-bg);
+    }
+
+    .bak-card-foot button {
+      justify-content: center;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+
+    .bak-card-foot .bak-main-btn {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Popup lưới phân loại con (PA2) — z-index thấp hơn Hover Preview (9990) & Lightbox (9999) */
+    .bak-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 9980;
+      background: rgba(0, 0, 0, .74);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .bak-modal-inner {
+      width: 100%;
+      max-width: 920px;
+      max-height: 88vh;
+      max-height: 88dvh;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, .55);
+    }
+
+    .bak-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--row-bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .bak-modal-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .bak-modal-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .bak-modal-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .bak-modal-body {
+      overflow: auto;
+      flex: 1;
+    }
+
     @media (max-width: 640px) {
       .img-parent-row,
       .img-child-row {
@@ -973,6 +1232,12 @@
         width: 100%;
         justify-content: flex-end;
         margin-top: 4px;
+      }
+
+      .bak-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding: 10px;
       }
     }
 
@@ -1289,8 +1554,16 @@
           <div class="col-toggles">
             <button type="button" class="tab-btn active" id="backupListModeBtn"
               style="padding:6px 11px;font-size:12.5px;">☰ Dạng List</button>
+            <button type="button" class="tab-btn" id="backupGridModeBtn"
+              style="padding:6px 11px;font-size:12.5px;">▦ Dạng Lưới</button>
             <button type="button" class="tab-btn" id="backupTxtModeBtn" style="padding:6px 11px;font-size:12.5px;">📄
               Xem TXT gốc</button>
+            <button type="button" class="btn-outline" id="backupToggleAllBtn"
+              style="padding:5px 10px;font-size:12px;" title="Mở rộng hoặc thu gọn toàn bộ sản phẩm có phân loại">▸ Mở hết</button>
+            <label class="inline hidden" id="backupFlatToggleWrap"
+              title="Trải phẳng toàn bộ ảnh sản phẩm & phân loại ra lưới để copy 1 chạm không cần mở popup">
+              <input type="checkbox" id="backupFlatGridChk"> Bung phẳng tất cả ảnh
+            </label>
           </div>
           <div class="action-group">
             <button type="button" class="btn-outline" id="reloadCatalogBtn">🔄 Tải lại</button>
@@ -1377,6 +1650,20 @@
       <img id="imgHoverEl" src="" alt="">
     </div>
     <div class="hover-preview-cap" id="imgHoverCap"></div>
+  </div>
+
+  <!-- Popup lưới phân loại con cho Tab 4: Dạng Lưới (PA2) -->
+  <div class="bak-modal hidden" id="bakVariantsModal" role="dialog" aria-modal="true" aria-labelledby="bakVariantsModalTitle">
+    <div class="bak-modal-inner">
+      <div class="bak-modal-head">
+        <div class="bak-modal-title-wrap">
+          <div class="bak-modal-title" id="bakVariantsModalTitle"></div>
+          <div class="bak-modal-meta" id="bakVariantsModalMeta"></div>
+        </div>
+        <button type="button" class="lightbox-close" id="bakVariantsModalClose">✕ Đóng</button>
+      </div>
+      <div class="bak-modal-body" id="bakVariantsModalBody"></div>
+    </div>
   </div>
 
   <!-- Lightbox xem toàn màn hình khi bấm ảnh -->
@@ -1484,13 +1771,25 @@
     let lastImgGroups = [];
     let pdfBuilding = false;
 
+    const LS_BACKUP_VIEW = "export_backup_view_v1";
+    const LS_BACKUP_FLAT = "export_backup_flat_v1";
+
     // State riêng cho Tab 4 (Backup Catalog)
     let backupItems = [];              // Mảng sản phẩm đang xem ở Tab 4
     let backupSourceType = "live";     // "live" | "drive" | "local"
     let backupSourceText = "Firestore (Catalog hiện tại)";
     let backupTimeText = "Hiện tại (Live)";
-    let backupViewMode = "list";       // "list" | "txt"
-    let backupExpandedProds = new Set();
+    let backupViewMode = (() => {
+      try {
+        const v = localStorage.getItem(LS_BACKUP_VIEW);
+        return (v === "grid" || v === "txt" || v === "list") ? v : "list";
+      } catch (e) {return "list";}
+    })();
+    let backupFlatGrid = (() => {
+      try {return localStorage.getItem(LS_BACKUP_FLAT) === "1";} catch (e) {return false;}
+    })();
+    let backupExpandedProds = new Set();     // SP đang bung trong Dạng List (mặc định thu gọn 100%)
+    let backupSearchFolded = new Set();      // SP người dùng chủ động gập khi đang tìm kiếm
 
     // ===== DOM refs =====
     const statusMsg = document.getElementById("statusMsg");
@@ -1537,7 +1836,16 @@
     const backupToolbar = document.getElementById("backupToolbar");
     const backupSearchInput = document.getElementById("backupSearchInput");
     const backupListModeBtn = document.getElementById("backupListModeBtn");
+    const backupGridModeBtn = document.getElementById("backupGridModeBtn");
     const backupTxtModeBtn = document.getElementById("backupTxtModeBtn");
+    const backupToggleAllBtn = document.getElementById("backupToggleAllBtn");
+    const backupFlatToggleWrap = document.getElementById("backupFlatToggleWrap");
+    const backupFlatGridChk = document.getElementById("backupFlatGridChk");
+    const bakVariantsModal = document.getElementById("bakVariantsModal");
+    const bakVariantsModalTitle = document.getElementById("bakVariantsModalTitle");
+    const bakVariantsModalMeta = document.getElementById("bakVariantsModalMeta");
+    const bakVariantsModalBody = document.getElementById("bakVariantsModalBody");
+    const bakVariantsModalClose = document.getElementById("bakVariantsModalClose");
     const reloadCatalogBtn = document.getElementById("reloadCatalogBtn");
     const saveCatalogDriveBtn = document.getElementById("saveCatalogDriveBtn");
     const copyTxtBtn = document.getElementById("copyTxtBtn");
@@ -2717,8 +3025,262 @@
       return groups;
     }
 
+    function syncBackupModeButtons() {
+      backupListModeBtn.classList.toggle("active", backupViewMode === "list");
+      backupGridModeBtn.classList.toggle("active", backupViewMode === "grid");
+      backupTxtModeBtn.classList.toggle("active", backupViewMode === "txt");
+      backupToggleAllBtn.classList.toggle("hidden", backupViewMode !== "list");
+      backupFlatToggleWrap.classList.toggle("hidden", backupViewMode !== "grid");
+      backupFlatGridChk.checked = backupFlatGrid;
+    }
+
+    function bindBackupCopyButtons(container) {
+      container.querySelectorAll(".js-bak-copy-img").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          copyImageToClipboard(btn.dataset.url, btn.dataset.name, btn);
+        });
+      });
+      container.querySelectorAll(".js-bak-dl-img").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          downloadCleanPng(btn.dataset.url, btn.dataset.name, btn);
+        });
+      });
+    }
+
+    // Kiểm tra SP có phân loại khớp từ khóa tìm kiếm (để tự bung trong Dạng List)
+    function backupMatchesChildVariant(groups, kw) {
+      if (!kw || !groups.length) return false;
+      return groups.some(g => g.items.some(it => it.label.toLowerCase().includes(kw)));
+    }
+
+    // Danh sách thẻ con (gồm ảnh bìa riêng nếu có + từng nhóm phân loại) cho Popup PA2 & Bung phẳng PA3
+    function buildBackupVariantCards(p, groups) {
+      const cards = [];
+      const coverNorm = normalizeImageUrl(p.image);
+      const varUrls = new Set(groups.map(g => g.img).filter(Boolean));
+      if (coverNorm && !varUrls.has(coverNorm)) {
+        cards.push({
+          isCover: true,
+          img: coverNorm,
+          title: "Ảnh bìa",
+          copyName: `${p.name} — Ảnh bìa`,
+          items: p.link ? [{label: "Link chung", link: p.link}] : []
+        });
+      }
+      groups.forEach(g => {
+        const labelText = g.items.map(it => it.label).join(", ");
+        cards.push({
+          isCover: false,
+          img: g.img,
+          title: labelText,
+          copyName: `${p.name} — ${labelText}`,
+          items: g.items
+        });
+      });
+      return cards;
+    }
+
+    function openBackupVariantsModal(p) {
+      const groups = buildBackupVariantGroups(p);
+      const cards = buildBackupVariantCards(p, groups);
+      const varImgCount = groups.filter(g => g.img).length;
+      bakVariantsModalTitle.textContent = p.name;
+      const metaParts = [`<span>${groups.length} phân loại (${varImgCount} ảnh riêng)</span>`];
+      if (p.link) {
+        metaParts.push(`<a class="cat-link-a" href="${escapeHtml(p.link)}" target="_blank" rel="noopener">🔗 Link file in chung</a>`);
+      }
+      bakVariantsModalMeta.innerHTML = metaParts.join("");
+
+      const cardsHtml = cards.map((c, idx) => {
+        const cap = c.copyName;
+        const thumbHtml = c.img
+          ? `<div class="bak-card-thumb has-img js-img-preview" data-url="${escapeHtml(c.img)}" data-cap="${escapeHtml(cap)}">
+              <span class="bak-card-rank">#${idx + 1}</span>
+              ${c.isCover ? `<span class="bak-card-badge cover">Ảnh bìa</span>` : ""}
+              <img src="${escapeHtml(cldImgUrl(c.img, 400))}" data-raw="${escapeHtml(c.img)}" alt="" loading="lazy">
+            </div>`
+          : `<div class="bak-card-thumb no-img"><span class="bak-card-rank">#${idx + 1}</span>Chưa có ảnh</div>`;
+
+        const linksHtml = c.items.filter(it => it.link).map(it =>
+          `<a class="cat-link-a" href="${escapeHtml(it.link)}" target="_blank" rel="noopener" title="${escapeHtml(it.link)}">🔗 ${escapeHtml(c.items.length === 1 ? "File in" : it.label)}</a>`
+        ).join("");
+
+        const footHtml = c.img
+          ? `<div class="bak-card-foot">
+              <button type="button" class="btn-secondary bak-copy-btn bak-main-btn js-bak-copy-img" data-url="${escapeHtml(c.img)}" data-name="${escapeHtml(cap)}" title="Copy ảnh PNG sạch vào Clipboard">📋 Copy ảnh</button>
+              <button type="button" class="btn-outline bak-dl-btn js-bak-dl-img" data-url="${escapeHtml(c.img)}" data-name="${escapeHtml(cap)}" title="Tải ảnh PNG sạch về máy">⬇ PNG</button>
+            </div>`
+          : `<div class="bak-card-foot"><span style="font-size:12px;color:var(--muted);">Chưa gắn URL ảnh</span></div>`;
+
+        return `<div class="bak-card">
+          ${thumbHtml}
+          <div class="bak-card-body">
+            <div class="bak-card-title" title="${escapeHtml(c.title)}">${escapeHtml(c.title)}</div>
+            <div class="bak-card-links">${linksHtml}</div>
+          </div>
+          ${footHtml}
+        </div>`;
+      }).join("");
+
+      bakVariantsModalBody.innerHTML = `<div class="bak-grid">${cardsHtml}</div>`;
+      bindBackupCopyButtons(bakVariantsModalBody);
+      bindPreviewEvents(bakVariantsModalBody);
+      bakVariantsModal.classList.remove("hidden");
+    }
+
+    function closeBackupVariantsModal() {
+      hideHoverPreview();
+      bakVariantsModal.classList.add("hidden");
+      bakVariantsModalBody.innerHTML = "";
+    }
+
+    function renderBackupGridMode(shown) {
+      if (backupFlatGrid) {
+        // PA3: Bung phẳng toàn bộ ảnh ra 1 lưới duy nhất, copy 1 chạm
+        const kw = backupSearchInput.value.trim().toLowerCase();
+        const flatCards = [];
+        shown.forEach(p => {
+          const groups = buildBackupVariantGroups(p);
+          const coverNorm = normalizeImageUrl(p.image);
+          if (groups.length === 0) {
+            flatCards.push({
+              img: coverNorm,
+              sub: "",
+              title: p.name,
+              copyName: p.name,
+              badge: coverNorm ? "" : "Chưa có ảnh",
+              isCover: false,
+              link: p.link || ""
+            });
+            return;
+          }
+          const cards = buildBackupVariantCards(p, groups);
+          const prodNameHit = kw && p.name.toLowerCase().includes(kw);
+          cards.forEach(c => {
+            if (kw && !prodNameHit && !c.title.toLowerCase().includes(kw)) return;
+            flatCards.push({
+              img: c.img,
+              sub: p.name,
+              title: c.title,
+              copyName: c.copyName,
+              badge: c.isCover ? "Ảnh bìa" : "",
+              isCover: c.isCover,
+              link: (c.items.find(it => it.link) || {}).link || p.link || ""
+            });
+          });
+        });
+
+        if (flatCards.length === 0) {
+          backupContentWrap.innerHTML = `<div class="img-empty">Không có ảnh nào khớp từ khóa lọc.</div>`;
+          return;
+        }
+
+        const html = flatCards.map((c, idx) => {
+          const thumbHtml = c.img
+            ? `<div class="bak-card-thumb has-img js-img-preview" data-url="${escapeHtml(c.img)}" data-cap="${escapeHtml(c.copyName)}">
+                <span class="bak-card-rank">#${idx + 1}</span>
+                ${c.isCover ? `<span class="bak-card-badge cover">Ảnh bìa</span>` : ""}
+                <img src="${escapeHtml(cldImgUrl(c.img, 400))}" data-raw="${escapeHtml(c.img)}" alt="" loading="lazy">
+              </div>`
+            : `<div class="bak-card-thumb no-img"><span class="bak-card-rank">#${idx + 1}</span>Chưa có ảnh</div>`;
+
+          const linkHtml = c.link
+            ? `<a class="cat-link-a" href="${escapeHtml(c.link)}" target="_blank" rel="noopener" title="${escapeHtml(c.link)}">🔗 File in</a>`
+            : "";
+
+          const footHtml = c.img
+            ? `<div class="bak-card-foot">
+                <button type="button" class="btn-secondary bak-copy-btn bak-main-btn js-bak-copy-img" data-url="${escapeHtml(c.img)}" data-name="${escapeHtml(c.copyName)}" title="Copy ảnh PNG sạch vào Clipboard">📋 Copy ảnh</button>
+                <button type="button" class="btn-outline bak-dl-btn js-bak-dl-img" data-url="${escapeHtml(c.img)}" data-name="${escapeHtml(c.copyName)}" title="Tải ảnh PNG sạch về máy">⬇ PNG</button>
+              </div>`
+            : `<div class="bak-card-foot"><span style="font-size:12px;color:var(--muted);">Chưa có ảnh</span></div>`;
+
+          return `<div class="bak-card">
+            ${thumbHtml}
+            <div class="bak-card-body">
+              ${c.sub ? `<div class="bak-card-sub" title="${escapeHtml(c.sub)}">${escapeHtml(c.sub)}</div>` : ""}
+              <div class="bak-card-title" title="${escapeHtml(c.copyName)}">${escapeHtml(c.title)}</div>
+              <div class="bak-card-links">${linkHtml}</div>
+            </div>
+            ${footHtml}
+          </div>`;
+        }).join("");
+
+        backupContentWrap.innerHTML = `<div class="bak-grid">${html}</div>`;
+        bindBackupCopyButtons(backupContentWrap);
+        bindPreviewEvents(backupContentWrap);
+        return;
+      }
+
+      // PA2: Lưới gọn theo sản phẩm — SP đơn copy 1 chạm, SP có phân loại bấm mở Popup lưới con
+      const prodById = new Map();
+      const html = shown.map((p, idx) => {
+        prodById.set(p.id, p);
+        const groups = buildBackupVariantGroups(p);
+        const hasVariants = groups.length > 0;
+        const coverNorm = normalizeImageUrl(p.image);
+        const firstVarNorm = groups.find(g => g.img)?.img || "";
+        const thumbUrl = coverNorm || firstVarNorm;
+        const vl = p.variantLinks || {};
+        const nLinks = Object.values(vl).filter(Boolean).length;
+
+        const thumbHtml = thumbUrl
+          ? `<div class="bak-card-thumb has-img js-img-preview" data-url="${escapeHtml(thumbUrl)}" data-cap="${escapeHtml(p.name)}">
+              <span class="bak-card-rank">#${idx + 1}</span>
+              ${hasVariants ? `<span class="bak-card-badge">🗂 ${groups.length} mẫu</span>` : ""}
+              <img src="${escapeHtml(cldImgUrl(thumbUrl, 400))}" data-raw="${escapeHtml(thumbUrl)}" alt="" loading="lazy">
+            </div>`
+          : `<div class="bak-card-thumb no-img">
+              <span class="bak-card-rank">#${idx + 1}</span>
+              ${hasVariants ? `<span class="bak-card-badge">🗂 ${groups.length} mẫu</span>` : ""}
+              Chưa có ảnh
+            </div>`;
+
+        const linkHtml = (p.link ? `<a class="cat-link-a" href="${escapeHtml(p.link)}" target="_blank" rel="noopener" title="${escapeHtml(p.link)}">🔗 Link chung</a>` : "")
+          + (nLinks ? `<span>🔗 +${nLinks}</span>` : "");
+
+        let footHtml = "";
+        if (hasVariants) {
+          footHtml = `<div class="bak-card-foot">
+            <button type="button" class="btn-blue bak-main-btn js-bak-open-variants" data-pid="${escapeHtml(p.id)}" title="Mở lưới đầy đủ ${groups.length} phân loại để copy ảnh">🗂 Mở ${groups.length} mẫu</button>
+            ${thumbUrl ? `<button type="button" class="btn-secondary bak-copy-btn js-bak-copy-img" data-url="${escapeHtml(thumbUrl)}" data-name="${escapeHtml(p.name)}" title="Copy nhanh ảnh đại diện/bìa">📋</button>` : ""}
+          </div>`;
+        } else if (thumbUrl) {
+          footHtml = `<div class="bak-card-foot">
+            <button type="button" class="btn-secondary bak-copy-btn bak-main-btn js-bak-copy-img" data-url="${escapeHtml(thumbUrl)}" data-name="${escapeHtml(p.name)}" title="Copy ảnh PNG sạch vào Clipboard">📋 Copy ảnh</button>
+            <button type="button" class="btn-outline bak-dl-btn js-bak-dl-img" data-url="${escapeHtml(thumbUrl)}" data-name="${escapeHtml(p.name)}" title="Tải ảnh PNG sạch về máy">⬇ PNG</button>
+          </div>`;
+        } else {
+          footHtml = `<div class="bak-card-foot"><span style="font-size:12px;color:var(--muted);">Chưa có ảnh</span></div>`;
+        }
+
+        return `<div class="bak-card">
+          ${thumbHtml}
+          <div class="bak-card-body">
+            <div class="bak-card-title" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+            <div class="bak-card-links">${linkHtml}</div>
+          </div>
+          ${footHtml}
+        </div>`;
+      }).join("");
+
+      backupContentWrap.innerHTML = `<div class="bak-grid">${html}</div>`;
+      backupContentWrap.querySelectorAll(".js-bak-open-variants").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          const p = prodById.get(btn.dataset.pid);
+          if (p) openBackupVariantsModal(p);
+        });
+      });
+      bindBackupCopyButtons(backupContentWrap);
+      bindPreviewEvents(backupContentWrap);
+    }
+
     function renderBackupTab() {
       hideHoverPreview();
+      syncBackupModeButtons();
       if (!catalogLoaded && backupSourceType === "live") {
         backupContentWrap.innerHTML = `<div class="img-empty">Đang tải danh mục Catalog từ Firestore...</div>`;
         loadCatalogData();
@@ -2744,6 +3306,7 @@
       saveCatalogDriveBtn.disabled = backupSourceType !== "live" || catalogLiveList.length === 0;
 
       if (noData) {
+        backupToggleAllBtn.disabled = true;
         backupContentWrap.innerHTML = `<div class="img-empty">Không có sản phẩm nào phù hợp trong danh mục Catalog.</div>`;
         return;
       }
@@ -2753,9 +3316,19 @@
         return;
       }
 
-      // Dạng List 2 tầng giống catalog.html
+      if (backupViewMode === "grid") {
+        renderBackupGridMode(shown);
+        return;
+      }
+
+      // Dạng List kiểu duyệt font Inkscape: mặc định thu gọn toàn bộ SP có phân loại, bấm ▸ bung đủ 100%
+      const kw = backupSearchInput.value.trim().toLowerCase();
+      const foldableIds = [];
+      let openFoldCount = 0;
+
       const html = shown.map((p, idx) => {
         const groups = buildBackupVariantGroups(p);
+        const hasChildren = groups.length > 0;
         const hasOwnImgs = groups.some(g => g.img);
         const coverNorm = normalizeImageUrl(p.image);
         const firstVarNorm = groups.find(g => g.img)?.img || "";
@@ -2763,20 +3336,34 @@
         const vl = p.variantLinks || {};
         const nLinks = Object.values(vl).filter(Boolean).length;
 
+        const autoOpenForSearch = hasChildren && backupMatchesChildVariant(groups, kw) && !backupSearchFolded.has(p.id);
+        const isOpen = hasChildren && (backupExpandedProds.has(p.id) || autoOpenForSearch);
+        if (hasChildren) {
+          foldableIds.push(p.id);
+          if (isOpen) openFoldCount++;
+        }
+
         const badge = hasOwnImgs
           ? `<span class="img-badge cover">Ảnh bìa</span>`
           : (coverNorm ? `<span class="img-badge common">Ảnh chung</span>` : `<span class="img-badge zero">Chưa có ảnh</span>`);
 
+        const countPill = hasChildren
+          ? `<span class="bak-count-pill">${groups.length} mẫu</span>`
+          : "";
+
         const linkHtml = (p.link ? `<a class="cat-link-a" href="${escapeHtml(p.link)}" target="_blank" rel="noopener" title="${escapeHtml(p.link)}">🔗 Link chung</a>` : "")
           + (nLinks ? `<span style="font-size:12px;color:var(--muted);">🔗 +${nLinks} link riêng</span>` : "");
 
-        // Hiển thị các phân loại/kích thước ngay dưới tên sản phẩm
         const tierInfo = (p.tiers && p.tiers.length >= 2)
           ? p.tiers.map(arr => arr.join(", ")).join("  |  ")
           : (p.variants && p.variants.length ? p.variants.join(", ") : "");
         const tierLine = tierInfo
           ? `<div style="font-size:12px;color:var(--muted);">${escapeHtml(tierInfo)}</div>`
           : "";
+
+        const foldCtrl = hasChildren
+          ? `<button type="button" class="bak-fold-btn${isOpen ? " open" : ""} js-bak-fold" data-pid="${escapeHtml(p.id)}" title="${isOpen ? "Thu gọn danh sách phân loại" : `Mở ${groups.length} phân loại`}" aria-expanded="${isOpen ? "true" : "false"}">${isOpen ? "▾" : "▸"}</button>`
+          : `<span class="bak-fold-spacer" aria-hidden="true"></span>`;
 
         const thumbHtml = thumbUrl
           ? `<div class="img-thumb js-img-preview" data-url="${escapeHtml(thumbUrl)}" data-cap="${escapeHtml(p.name)}"><img src="${escapeHtml(cldImgUrl(thumbUrl, 400))}" data-raw="${escapeHtml(thumbUrl)}" alt="" loading="lazy"></div>`
@@ -2790,12 +3377,14 @@
           : "";
 
         let rowHtml = `<div class="img-group">
-      <div class="img-parent-row">
+      <div class="img-parent-row${hasChildren ? " bak-parent-toggle js-bak-row-toggle" : ""}"${hasChildren ? ` data-pid="${escapeHtml(p.id)}"` : ""}>
         <span class="img-rank">#${idx + 1}</span>
+        ${foldCtrl}
         ${thumbHtml}
         <div class="img-info">
           <div class="img-title-line">
             <span class="img-title">${escapeHtml(p.name)}</span>
+            ${countPill}
             ${badge}
             ${linkHtml}
           </div>
@@ -2804,13 +3393,9 @@
         ${parentActions}
       </div>`;
 
-        if (groups.length > 0) {
-          const expanded = backupExpandedProds.has(p.id);
-          const visible = (groups.length > 3 && !expanded) ? groups.slice(0, 3) : groups;
-          const hiddenCount = groups.slice(visible.length).reduce((n, g) => n + g.items.length, 0);
-
+        if (hasChildren && isOpen) {
           rowHtml += `<div class="img-children">`;
-          visible.forEach(g => {
+          groups.forEach(g => {
             const cap = `${p.name} — ${g.items.map(it => it.label).join(", ")}`;
             const chThumb = g.img
               ? `<div class="img-thumb sm js-img-preview" data-url="${escapeHtml(g.img)}" data-cap="${escapeHtml(cap)}"><img src="${escapeHtml(cldImgUrl(g.img, 400))}" data-raw="${escapeHtml(g.img)}" alt="" loading="lazy"></div>`
@@ -2824,15 +3409,12 @@
                   <button type="button" class="btn-outline bak-dl-btn js-bak-dl-img" data-url="${escapeHtml(g.img)}" data-name="${escapeHtml(cap)}" title="Tải ảnh PNG sạch về máy">⬇ PNG</button>
                 </div>`
               : "";
-            rowHtml += `<div class="img-child-row" style="padding-left:52px;">
+            rowHtml += `<div class="img-child-row" style="padding-left:78px;">
           ${chThumb}
           <div class="var-list" style="flex:1;min-width:0;">${pills}</div>
           ${chActions}
         </div>`;
           });
-          if (groups.length > 3) {
-            rowHtml += `<button type="button" class="img-more-btn js-bak-more" data-pid="${escapeHtml(p.id)}" style="margin-left:52px;">${expanded ? "Thu gọn ▴" : `Xem thêm ${hiddenCount} phân loại ▾`}</button>`;
-          }
           rowHtml += `</div>`;
         }
 
@@ -2840,27 +3422,41 @@
         return rowHtml;
       }).join("");
 
+      backupToggleAllBtn.disabled = foldableIds.length === 0;
+      const allOpen = foldableIds.length > 0 && openFoldCount === foldableIds.length;
+      backupToggleAllBtn.textContent = allOpen ? "▾ Thu gọn hết" : "▸ Mở hết";
+      backupToggleAllBtn.dataset.allOpen = allOpen ? "1" : "0";
+
       backupContentWrap.innerHTML = html;
-      backupContentWrap.querySelectorAll(".js-bak-more").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const id = btn.dataset.pid;
-          if (backupExpandedProds.has(id)) backupExpandedProds.delete(id);
-          else backupExpandedProds.add(id);
-          renderBackupTab();
-        });
-      });
-      backupContentWrap.querySelectorAll(".js-bak-copy-img").forEach(btn => {
+
+      const toggleProdFold = id => {
+        const currentlyOpen = backupExpandedProds.has(id) ||
+          (kw && !backupSearchFolded.has(id) && backupMatchesChildVariant(
+            buildBackupVariantGroups(shown.find(x => x.id === id) || {}), kw
+          ));
+        if (currentlyOpen) {
+          backupExpandedProds.delete(id);
+          if (kw) backupSearchFolded.add(id);
+        } else {
+          backupExpandedProds.add(id);
+          backupSearchFolded.delete(id);
+        }
+        renderBackupTab();
+      };
+
+      backupContentWrap.querySelectorAll(".js-bak-fold").forEach(btn => {
         btn.addEventListener("click", e => {
           e.stopPropagation();
-          copyImageToClipboard(btn.dataset.url, btn.dataset.name, btn);
+          toggleProdFold(btn.dataset.pid);
         });
       });
-      backupContentWrap.querySelectorAll(".js-bak-dl-img").forEach(btn => {
-        btn.addEventListener("click", e => {
-          e.stopPropagation();
-          downloadCleanPng(btn.dataset.url, btn.dataset.name, btn);
+      backupContentWrap.querySelectorAll(".js-bak-row-toggle").forEach(row => {
+        row.addEventListener("click", e => {
+          if (e.target.closest("a, button, .js-img-preview")) return;
+          toggleProdFold(row.dataset.pid);
         });
       });
+      bindBackupCopyButtons(backupContentWrap);
       bindPreviewEvents(backupContentWrap);
     }
 
@@ -3841,19 +4437,43 @@
     imgListWrap.addEventListener("scroll", hideHoverPreview);
 
     // ===== Sự kiện Tab 4: Backup Catalog =====
-    backupSearchInput.addEventListener("input", () => {if (isBackupTab()) renderBackupTab();});
-    backupListModeBtn.addEventListener("click", () => {
-      backupViewMode = "list";
-      backupListModeBtn.classList.add("active");
-      backupTxtModeBtn.classList.remove("active");
+    function setBackupViewMode(nextMode) {
+      backupViewMode = nextMode;
+      try {localStorage.setItem(LS_BACKUP_VIEW, nextMode);} catch (e) {}
+      syncBackupModeButtons();
+      renderBackupTab();
+    }
+    backupSearchInput.addEventListener("input", () => {
+      backupSearchFolded.clear();
+      if (isBackupTab()) renderBackupTab();
+    });
+    backupListModeBtn.addEventListener("click", () => setBackupViewMode("list"));
+    backupGridModeBtn.addEventListener("click", () => setBackupViewMode("grid"));
+    backupTxtModeBtn.addEventListener("click", () => setBackupViewMode("txt"));
+    backupToggleAllBtn.addEventListener("click", () => {
+      const shown = getFilteredBackupItems();
+      const shouldClose = backupToggleAllBtn.dataset.allOpen === "1";
+      backupSearchFolded.clear();
+      if (shouldClose) {
+        shown.forEach(p => {
+          backupExpandedProds.delete(p.id);
+          if (backupSearchInput.value.trim()) backupSearchFolded.add(p.id);
+        });
+      } else {
+        shown.forEach(p => {
+          if (buildBackupVariantGroups(p).length > 0) backupExpandedProds.add(p.id);
+        });
+      }
       renderBackupTab();
     });
-    backupTxtModeBtn.addEventListener("click", () => {
-      backupViewMode = "txt";
-      backupTxtModeBtn.classList.add("active");
-      backupListModeBtn.classList.remove("active");
+    backupFlatGridChk.addEventListener("change", () => {
+      backupFlatGrid = backupFlatGridChk.checked;
+      try {localStorage.setItem(LS_BACKUP_FLAT, backupFlatGrid ? "1" : "0");} catch (e) {}
       renderBackupTab();
     });
+    bakVariantsModalClose.addEventListener("click", closeBackupVariantsModal);
+    bakVariantsModal.addEventListener("click", e => {if (e.target === bakVariantsModal) closeBackupVariantsModal();});
+    bakVariantsModalBody.addEventListener("scroll", hideHoverPreview);
     reloadCatalogBtn.addEventListener("click", () => {
       backupSourceType = "live";
       drivePanel.classList.add("hidden");
@@ -3893,7 +4513,14 @@
     // ===== Sự kiện Lightbox =====
     imgLightboxClose.addEventListener("click", closeLightbox);
     imgLightbox.addEventListener("click", e => {if (e.target === imgLightbox) closeLightbox();});
-    document.addEventListener("keydown", e => {if (e.key === "Escape") closeLightbox();});
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      if (!imgLightbox.classList.contains("hidden")) {
+        closeLightbox();
+      } else if (!bakVariantsModal.classList.contains("hidden")) {
+        closeBackupVariantsModal();
+      }
+    });
 
     // ===== Sự kiện xuất CSV Đơn hàng =====
     downloadBtn.addEventListener("click", () => {
