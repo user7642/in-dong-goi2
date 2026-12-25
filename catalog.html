@@ -261,8 +261,9 @@
     transition:box-shadow .2s ease,border-color .2s ease;
   }
   .img-card:hover{box-shadow:0 2px 10px var(--shadow);border-color:var(--blue);}
-  .img-thumb{position:relative;width:100%;aspect-ratio:1/1;border-bottom:1px solid var(--border);background:var(--gray-bg);cursor:pointer;}
-  .img-thumb img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;}
+  .img-thumb{position:relative;width:100%;aspect-ratio:1/1;border-bottom:1px solid var(--border);background:var(--gray-bg);cursor:pointer;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .img-thumb.has-img{background:#ffffff;}
+  .img-thumb img{width:auto;height:auto;max-width:84%;max-height:84%;object-fit:contain;object-position:center;display:block;}
   .img-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--muted);}
   /* Tên sp: căn giữa, rút gọn 1 dòng.
      - Desktop (có chuột thật): hover -> tooltip hiện tên đầy đủ (::after/::before).
@@ -327,7 +328,7 @@
   }
   .linkEditBox input{margin-bottom:6px;}
   .imgPreviewBox{display:flex;align-items:center;gap:8px;margin-bottom:6px;min-height:20px;}
-  .imgPreview{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--border);background:var(--card);}
+  .imgPreview{width:56px;height:56px;object-fit:contain;padding:4px;border-radius:8px;border:1px solid var(--border);background:#ffffff;}
   .imgPreviewMsg{font-size:12px;}
 
   /* Nhiều tầng phân loại (VD: Chủ đề x Kích thước) */
@@ -823,7 +824,7 @@ body[data-current-mode="task"] #viewSwitch { display: flex !important; }
    ghi vào dữ liệu và không hiện ở index. */
 #editorPreview .pv{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:8px;margin-bottom:6px;}
 #editorPreview .pc{display:flex;align-items:center;gap:8px;min-width:0;min-height:36px;}
-#editorPreview img{width:36px;height:36px;flex-shrink:0;object-fit:cover;border-radius:6px;border:1px solid var(--border);}
+#editorPreview img{width:36px;height:36px;flex-shrink:0;object-fit:contain;padding:3px;background:#ffffff;border-radius:6px;border:1px solid var(--border);}
 #editorPreview .tg{background:var(--gray-bg);border-radius:10px;padding:2px 8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 #editorPreview .miss{box-sizing:border-box;width:100%;min-height:36px;padding:0 10px;border:1px dashed var(--amber);border-radius:8px;background:var(--amber-bg);color:var(--amber);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 #editorPreview .pe{color:var(--red);margin-bottom:4px;}
@@ -874,7 +875,7 @@ body[data-current-mode="manage"] #manageViewSwitch{display:flex !important;}
 .mthumb,.mcthumb{flex-shrink:0;background:#fff;border:1px solid var(--border);border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:10px;text-align:center;}
 .mthumb{width:56px;height:56px;}
 .mcthumb{width:46px;height:46px;}
-.mthumb img,.mcthumb img{width:100%;height:100%;object-fit:contain;background:#fff;display:block;cursor:zoom-in;}
+.mthumb img,.mcthumb img{width:auto;height:auto;max-width:84%;max-height:84%;object-fit:contain;display:block;cursor:zoom-in;}
 .mpmain{flex:1;min-width:0;}
 .mpname{font-size:14.5px;font-weight:600;line-height:1.35;word-break:break-word;}
 .mbadge{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:middle;border:1px solid transparent;white-space:nowrap;}
@@ -905,13 +906,15 @@ body[data-current-mode="manage"] #manageViewSwitch{display:flex !important;}
 }
 
 /* ---- Khung phóng to khi rê chuột + Lightbox ---- */
-#imgHover{position:fixed;z-index:4000;pointer-events:none;display:none;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:6px;box-shadow:0 10px 30px var(--shadow);max-width:372px;}
+#imgHover{position:fixed;z-index:4000;pointer-events:none;display:none;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:6px;box-shadow:0 10px 30px var(--shadow);width:372px;max-width:calc(100vw - 24px);}
 #imgHover.show{display:block;}
-#imgHover img{display:block;width:100%;max-width:360px;max-height:360px;object-fit:contain;background:#fff;border-radius:6px;}
+#imgHover .ih-wrap{width:100%;aspect-ratio:1/1;background:#ffffff;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+#imgHover .ih-wrap img{display:block;width:auto;height:auto;max-width:84%;max-height:84%;object-fit:contain;}
 #imgHover .cap,#lightbox .cap{font-size:12.5px;font-weight:600;color:var(--text);padding:6px 4px 2px;text-align:center;word-break:break-word;}
 #lightbox{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.88);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;}
 #lightbox.show{display:flex;}
-#lightbox img{max-width:94vw;max-height:80vh;object-fit:contain;background:#fff;border-radius:8px;}
+#lightbox .lb-stage{background:#ffffff;border-radius:8px;padding:16px;display:flex;align-items:center;justify-content:center;max-width:94vw;max-height:80vh;overflow:hidden;}
+#lightbox img{width:auto;height:auto;max-width:calc(94vw - 32px);max-height:calc(80vh - 32px);object-fit:contain;display:block;}
 #lightbox .cap{color:#fff;font-size:14px;margin-top:8px;}
 #lightbox .lb-x{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:18px;padding:0;}
 </style>
@@ -1913,9 +1916,10 @@ function renderImageGrid(filtered){
     const card = document.createElement("div");
     card.className = "img-card" + (openImageCardId === p.id ? " open" : "");
     card.dataset.id = p.id;
+    const thumb = thumbOf(p);
     card.innerHTML = `
-      <div class="img-thumb">
-        ${thumbOf(p) ? `<img src="${escapeHtml(thumbOf(p))}" alt="">` : `<div class="img-placeholder">🖼</div>`}
+      <div class="img-thumb${thumb ? " has-img" : ""}">
+        ${thumb ? `<img src="${escapeHtml(cldImgUrl(thumb, 400))}" data-raw="${escapeHtml(thumb)}" loading="lazy" alt="">` : `<div class="img-placeholder">🖼</div>`}
         <div class="img-overlay"><div class="img-overlay-inner">${inner}</div></div>
       </div>
       <div class="img-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
@@ -1948,6 +1952,24 @@ function labelsOf(p){
   return (p.variants || []).slice();
 }
 // Ảnh thẻ: ưu tiên ảnh chung; chưa có thì tạm lấy ảnh riêng đầu tiên.
+function cldImgUrl(url, w){
+  const u = String(url || "").trim();
+  if(!u || !/res\.cloudinary\.com\//i.test(u) || !u.includes("/image/upload/")) return u;
+  const idx = u.indexOf("/image/upload/") + "/image/upload/".length;
+  const firstSeg = u.slice(idx).split("/")[0] || "";
+  if(/(?:^|,)(?:w|h|c|f|q|dpr|g|ar|b|e|l|o|r|t|x|y)_/.test(firstSeg)) return u;
+  return u.slice(0, idx) + `w_${w},c_limit,f_auto,q_auto/` + u.slice(idx);
+}
+// Tự quay về URL gốc 1 lần nếu Cloudinary chặn tham số biến đổi.
+document.addEventListener("error", e => {
+  const im = e.target;
+  if(!im || im.tagName !== "IMG") return;
+  const raw = im.dataset && im.dataset.raw;
+  if(raw && !im.dataset.rawTried && im.src !== raw){
+    im.dataset.rawTried = "1";
+    im.src = raw;
+  }
+}, true);
 function thumbOf(p){
   if(p.image) return p.image;
   const vi = p.variantImages || {};
@@ -2449,7 +2471,7 @@ function renderManageList(filtered){
       const names = g.items.map(it => `${it.label}${it.link ? " 🔗" : ""}`).join(", ");
       const pills = g.items.map(it => `<span class="mpill${it.link ? "" : " nolink"}">${escapeHtml(it.label)}${it.link ? ` <a class="mpl" href="${escapeHtml(it.link)}" target="_blank" rel="noopener" title="Mở link file in: ${escapeHtml(it.link)}">🔗</a>` : ""}</span>`).join("");
       const th = g.img
-        ? `<img class="zimg" loading="lazy" src="${escapeHtml(g.img)}" data-full="${escapeHtml(g.img)}" data-cap="${escapeHtml(g.items.map(it => it.label).join(", "))}" alt="">`
+        ? `<img class="zimg" loading="lazy" src="${escapeHtml(cldImgUrl(g.img, 400))}" data-raw="${escapeHtml(g.img)}" data-full="${escapeHtml(g.img)}" data-cap="${escapeHtml(g.items.map(it => it.label).join(", "))}" alt="">`
         : `<span>Chưa có ảnh</span>`;
       return `<div class="mcrow"><div class="mcthumb" title="${escapeHtml(names)}">${th}</div><div class="mcpills">${pills}</div></div>`;
     }).join("");
@@ -2465,7 +2487,7 @@ function renderManageList(filtered){
       <div class="mprow">
         <span class="mno">#${idx + 1}</span>
         ${sortMode ? "" : `<input type="checkbox" class="mrchk" ${selected.has(p.id) ? "checked" : ""}>`}
-        <div class="mthumb">${thumb ? `<img class="zimg" loading="lazy" src="${escapeHtml(thumb)}" data-full="${escapeHtml(thumb)}" data-cap="${escapeHtml(p.name)}" alt="">` : "<span>Không bìa</span>"}</div>
+        <div class="mthumb">${thumb ? `<img class="zimg" loading="lazy" src="${escapeHtml(cldImgUrl(thumb, 400))}" data-raw="${escapeHtml(thumb)}" data-full="${escapeHtml(thumb)}" data-cap="${escapeHtml(p.name)}" alt="">` : "<span>Không bìa</span>"}</div>
         <div class="mpmain"><div class="mpname">${escapeHtml(p.name)}${badge}${linkChips}</div></div>
         <div class="mpact">${actions}</div>
       </div>
@@ -2523,14 +2545,14 @@ function renderManageList(filtered){
   const canHover = () => window.matchMedia("(hover:hover) and (pointer:fine)").matches;
   const tip = document.createElement("div");
   tip.id = "imgHover";
-  tip.innerHTML = '<img alt=""><div class="cap"></div>';
+  tip.innerHTML = '<div class="ih-wrap"><img alt=""></div><div class="cap"></div>';
   document.body.appendChild(tip);
   const tipImg = tip.querySelector("img"), tipCap = tip.querySelector(".cap");
   const lb = document.createElement("div");
   lb.id = "lightbox";
-  lb.innerHTML = '<button type="button" class="lb-x" aria-label="Đóng">✕</button><img alt=""><div class="cap"></div>';
+  lb.innerHTML = '<button type="button" class="lb-x" aria-label="Đóng">✕</button><div class="lb-stage"><img alt=""></div><div class="cap"></div>';
   document.body.appendChild(lb);
-  const lbImg = lb.querySelector("img"), lbCap = lb.querySelector(".cap");
+  const lbStage = lb.querySelector(".lb-stage"), lbImg = lb.querySelector("img"), lbCap = lb.querySelector(".cap");
   let last = { x: 0, y: 0 };
   function place(){
     const w = tip.offsetWidth, h = tip.offsetHeight, m = 12;
@@ -2548,7 +2570,10 @@ function renderManageList(filtered){
     const t = zimgOf(e);
     if(!t) return;
     last = { x: e.clientX, y: e.clientY };
-    tipImg.src = t.dataset.full || t.src;
+    const rawHover = t.dataset.full || t.dataset.raw || t.src;
+    delete tipImg.dataset.rawTried;
+    tipImg.dataset.raw = rawHover;
+    tipImg.src = cldImgUrl(rawHover, 900);
     tipCap.textContent = t.dataset.cap || "";
     tip.classList.add("show");
     place();
@@ -2559,16 +2584,19 @@ function renderManageList(filtered){
     place();
   });
   document.addEventListener("mouseout", e => { if(zimgOf(e)) tip.classList.remove("show"); });
-  function closeLb(){ lb.classList.remove("show"); lbImg.removeAttribute("src"); }
+  function closeLb(){ lb.classList.remove("show"); lbImg.removeAttribute("src"); delete lbImg.dataset.raw; delete lbImg.dataset.rawTried; }
   document.addEventListener("click", e => {
     const t = zimgOf(e);
     if(!t) return;
     tip.classList.remove("show");
-    lbImg.src = t.dataset.full || t.src;
+    const rawLb = t.dataset.full || t.dataset.raw || t.src;
+    delete lbImg.dataset.rawTried;
+    lbImg.dataset.raw = rawLb;
+    lbImg.src = cldImgUrl(rawLb, 1600);
     lbCap.textContent = t.dataset.cap || "";
     lb.classList.add("show");
   });
-  lb.addEventListener("click", e => { if(e.target !== lbImg) closeLb(); });
+  lb.addEventListener("click", e => { if(e.target !== lbImg && e.target !== lbStage) closeLb(); });
   document.addEventListener("keydown", e => { if(e.key === "Escape" && lb.classList.contains("show")) closeLb(); });
 })();
 function renderManageGrid(filtered){
@@ -2585,7 +2613,7 @@ function renderManageGrid(filtered){
     card.dataset.id = p.id;
     card.innerHTML = `
       ${sortMode ? "" : `<input type="checkbox" class="mchk" ${selected.has(p.id) ? "checked" : ""}>`}
-      <div class="img-thumb">${thumb ? `<img src="${escapeHtml(thumb)}" alt="" loading="lazy">` : `<div class="img-placeholder">🖼</div>`}</div>
+      <div class="img-thumb${thumb ? " has-img" : ""}">${thumb ? `<img src="${escapeHtml(cldImgUrl(thumb, 400))}" data-raw="${escapeHtml(thumb)}" alt="" loading="lazy">` : `<div class="img-placeholder">🖼</div>`}</div>
       <div class="mname" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
       <div class="mstat">
         <button type="button" class="mImg ${p.image ? "on" : "off"}" title="${p.image ? "Có ảnh chung" : "Chưa có ảnh chung"}${nImg ? " + " + nImg + " ảnh riêng" : ""} — bấm để xem">👁${nImg ? " +" + nImg : ""}</button>

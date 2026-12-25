@@ -677,8 +677,10 @@
     }
 
     .img-thumb img {
-      width: 100%;
-      height: 100%;
+      width: auto;
+      height: auto;
+      max-width: 84%;
+      max-height: 84%;
       object-fit: contain;
       display: block;
     }
@@ -934,6 +936,46 @@
       font-size: 12px;
     }
 
+    /* Cụm nút Copy ảnh & Tải PNG (chỉ dùng trong Tab 4: Backup Catalog) */
+    .bak-img-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+
+    .bak-copy-btn,
+    .bak-dl-btn {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+      line-height: 1.3;
+    }
+
+    .bak-copy-btn.copied {
+      background: var(--green-solid);
+      color: #fff;
+    }
+
+    .bak-copy-btn.copy-err {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    @media (max-width: 640px) {
+      .img-parent-row,
+      .img-child-row {
+        flex-wrap: wrap;
+      }
+
+      .bak-img-actions {
+        width: 100%;
+        justify-content: flex-end;
+        margin-top: 4px;
+      }
+    }
+
     /* Khung xem trước khi rê chuột */
     .hover-preview {
       position: fixed;
@@ -948,12 +990,23 @@
       max-width: 44vw;
     }
 
-    .hover-preview img {
+    .hover-preview-box {
       width: 100%;
-      max-height: 360px;
-      object-fit: contain;
+      aspect-ratio: 1 / 1;
       background: #fff;
       border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .hover-preview img {
+      width: auto;
+      height: auto;
+      max-width: 84%;
+      max-height: 84%;
+      object-fit: contain;
       display: block;
     }
 
@@ -992,12 +1045,22 @@
       box-shadow: 0 16px 48px rgba(0, 0, 0, .6);
     }
 
-    .lightbox-inner img {
-      max-width: 86vw;
-      max-height: 78vh;
-      object-fit: contain;
+    .lightbox-stage {
       background: #fff;
       border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .lightbox-inner img {
+      width: auto;
+      height: auto;
+      max-width: calc(86vw - 28px);
+      max-height: calc(78vh - 28px);
+      object-fit: contain;
       display: block;
     }
 
@@ -1310,7 +1373,9 @@
 
   <!-- Khung xem trước khi rê chuột -->
   <div class="hover-preview hidden" id="imgHoverPreview">
-    <img id="imgHoverEl" src="" alt="">
+    <div class="hover-preview-box">
+      <img id="imgHoverEl" src="" alt="">
+    </div>
     <div class="hover-preview-cap" id="imgHoverCap"></div>
   </div>
 
@@ -1321,7 +1386,9 @@
         <span id="imgLightboxCap"></span>
         <button type="button" class="lightbox-close" id="imgLightboxClose">✕ Đóng</button>
       </div>
-      <img id="imgLightboxEl" src="" alt="">
+      <div class="lightbox-stage">
+        <img id="imgLightboxEl" src="" alt="">
+      </div>
     </div>
   </div>
 
@@ -1516,6 +1583,25 @@
       if (m) return `https://down-vn.img.susercontent.com/file/${m[1]}`;
       return u;
     }
+
+    function cldImgUrl(url, w) {
+      const u = String(url || "").trim();
+      if (!u || !/res\.cloudinary\.com\//i.test(u) || !u.includes("/image/upload/")) return u;
+      const idx = u.indexOf("/image/upload/") + "/image/upload/".length;
+      const firstSeg = u.slice(idx).split("/")[0] || "";
+      if (/(?:^|,)(?:w|h|c|f|q|dpr|g|ar|b|e|l|o|r|t|x|y)_/.test(firstSeg)) return u;
+      return u.slice(0, idx) + `w_${w},c_limit,f_auto,q_auto/` + u.slice(idx);
+    }
+
+    document.addEventListener("error", e => {
+      const im = e.target;
+      if (!im || im.tagName !== "IMG") return;
+      const raw = im.dataset && im.dataset.raw;
+      if (raw && !im.dataset.rawTried && im.src !== raw) {
+        im.dataset.rawTried = "1";
+        im.src = raw;
+      }
+    }, true);
 
     function isBackupTab() {return viewMode === "backup";}
 
@@ -2499,7 +2585,7 @@
         const p = grp.parentItem;
         const pChecked = p ? imgSelectedKeys.has(p.key) : false;
         const pThumb = p
-          ? `<div class="img-thumb js-img-preview" data-url="${escapeHtml(p.url)}" data-cap="${escapeHtml(p.caption)}"><img src="${escapeHtml(p.url)}" alt="" loading="lazy"></div>`
+          ? `<div class="img-thumb js-img-preview" data-url="${escapeHtml(p.url)}" data-cap="${escapeHtml(p.caption)}"><img src="${escapeHtml(cldImgUrl(p.url, 400))}" data-raw="${escapeHtml(p.url)}" alt="" loading="lazy"></div>`
           : `<div class="img-thumb no-img">Không bìa</div>`;
         const pBadge = !grp.hasChildren
           ? `<span class="img-badge common">Ảnh chung</span>`
@@ -2542,7 +2628,7 @@
               : `<span class="img-badge zero">${isUnsoldGrp ? "0 đơn" : "0 đơn trong kỳ"}</span>`;
             html += `<div class="img-child-row${unsoldCls}">
           <span class="img-chk-cell"><input type="checkbox" class="img-sel-chk" data-key="${escapeHtml(ch.key)}"${chChecked ? " checked" : ""}></span>
-          <div class="img-thumb sm js-img-preview" data-url="${escapeHtml(ch.url)}" data-cap="${escapeHtml(ch.caption)}"><img src="${escapeHtml(ch.url)}" alt="" loading="lazy"></div>
+          <div class="img-thumb sm js-img-preview" data-url="${escapeHtml(ch.url)}" data-cap="${escapeHtml(ch.caption)}"><img src="${escapeHtml(cldImgUrl(ch.url, 400))}" data-raw="${escapeHtml(ch.url)}" alt="" loading="lazy"></div>
           <div class="img-info">
             <div class="img-title-line">
               <span class="img-title" style="font-size:13px;">${escapeHtml(ch.title)}</span>
@@ -2693,8 +2779,15 @@
           : "";
 
         const thumbHtml = thumbUrl
-          ? `<div class="img-thumb js-img-preview" data-url="${escapeHtml(thumbUrl)}" data-cap="${escapeHtml(p.name)}"><img src="${escapeHtml(thumbUrl)}" alt="" loading="lazy"></div>`
+          ? `<div class="img-thumb js-img-preview" data-url="${escapeHtml(thumbUrl)}" data-cap="${escapeHtml(p.name)}"><img src="${escapeHtml(cldImgUrl(thumbUrl, 400))}" data-raw="${escapeHtml(thumbUrl)}" alt="" loading="lazy"></div>`
           : `<div class="img-thumb no-img">Không bìa</div>`;
+
+        const parentActions = thumbUrl
+          ? `<div class="bak-img-actions">
+              <button type="button" class="btn-secondary bak-copy-btn js-bak-copy-img" data-url="${escapeHtml(thumbUrl)}" data-name="${escapeHtml(p.name)}" title="Copy ảnh PNG sạch vào Clipboard (dán Ctrl+V)">📋 Copy ảnh</button>
+              <button type="button" class="btn-outline bak-dl-btn js-bak-dl-img" data-url="${escapeHtml(thumbUrl)}" data-name="${escapeHtml(p.name)}" title="Tải ảnh PNG sạch về máy">⬇ PNG</button>
+            </div>`
+          : "";
 
         let rowHtml = `<div class="img-group">
       <div class="img-parent-row">
@@ -2708,6 +2801,7 @@
           </div>
           ${tierLine}
         </div>
+        ${parentActions}
       </div>`;
 
         if (groups.length > 0) {
@@ -2719,14 +2813,21 @@
           visible.forEach(g => {
             const cap = `${p.name} — ${g.items.map(it => it.label).join(", ")}`;
             const chThumb = g.img
-              ? `<div class="img-thumb sm js-img-preview" data-url="${escapeHtml(g.img)}" data-cap="${escapeHtml(cap)}"><img src="${escapeHtml(g.img)}" alt="" loading="lazy"></div>`
+              ? `<div class="img-thumb sm js-img-preview" data-url="${escapeHtml(g.img)}" data-cap="${escapeHtml(cap)}"><img src="${escapeHtml(cldImgUrl(g.img, 400))}" data-raw="${escapeHtml(g.img)}" alt="" loading="lazy"></div>`
               : `<div class="img-thumb sm no-img">Chưa có ảnh</div>`;
             const pills = g.items.map(it =>
               `<span class="cat-pill">${escapeHtml(it.label)}${it.link ? ` <a href="${escapeHtml(it.link)}" target="_blank" rel="noopener" title="${escapeHtml(it.link)}">🔗</a>` : ""}</span>`
             ).join("");
+            const chActions = g.img
+              ? `<div class="bak-img-actions">
+                  <button type="button" class="btn-secondary bak-copy-btn js-bak-copy-img" data-url="${escapeHtml(g.img)}" data-name="${escapeHtml(cap)}" title="Copy ảnh PNG sạch vào Clipboard (dán Ctrl+V)">📋 Copy ảnh</button>
+                  <button type="button" class="btn-outline bak-dl-btn js-bak-dl-img" data-url="${escapeHtml(g.img)}" data-name="${escapeHtml(cap)}" title="Tải ảnh PNG sạch về máy">⬇ PNG</button>
+                </div>`
+              : "";
             rowHtml += `<div class="img-child-row" style="padding-left:52px;">
           ${chThumb}
-          <div class="var-list">${pills}</div>
+          <div class="var-list" style="flex:1;min-width:0;">${pills}</div>
+          ${chActions}
         </div>`;
           });
           if (groups.length > 3) {
@@ -2748,7 +2849,145 @@
           renderBackupTab();
         });
       });
+      backupContentWrap.querySelectorAll(".js-bak-copy-img").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          copyImageToClipboard(btn.dataset.url, btn.dataset.name, btn);
+        });
+      });
+      backupContentWrap.querySelectorAll(".js-bak-dl-img").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          downloadCleanPng(btn.dataset.url, btn.dataset.name, btn);
+        });
+      });
       bindPreviewEvents(backupContentWrap);
+    }
+
+    // ===== GĐ2-CopyHub: Chuẩn hóa PNG sạch qua Canvas ẩn & Copy 1 chạm (Linux/Wayland) =====
+    function slugifyPngName(label) {
+      const base = String(label || "decal-pvc")
+        .replace(/[đĐ]/g, "d")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      return (base || "decal-pvc").slice(0, 90) + ".png";
+    }
+
+    async function renderCleanPngBlob(url) {
+      const res = await fetch(url, {mode: "cors"});
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const srcBlob = await res.blob();
+      const objUrl = URL.createObjectURL(srcBlob);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.onerror = () => reject(new Error("Không giải mã được ảnh"));
+          im.src = objUrl;
+        });
+        const MAX_DIM = 2000;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (!w || !h) throw new Error("Kích thước ảnh không hợp lệ");
+        if (Math.max(w, h) > MAX_DIM) {
+          const ratio = MAX_DIM / Math.max(w, h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, w, h);
+        const pngBlob = await new Promise((resolve, reject) => {
+          canvas.toBlob(b => b ? resolve(b) : reject(new Error("Không xuất được PNG")), "image/png");
+        });
+        return pngBlob;
+      } finally {
+        URL.revokeObjectURL(objUrl);
+      }
+    }
+
+    async function copyImageToClipboard(url, name, btn) {
+      if (!url || !btn || btn.disabled) return;
+      if (!navigator.clipboard || typeof navigator.clipboard.write !== "function" || typeof ClipboardItem === "undefined") {
+        setStatus(statusMsg, "Trình duyệt chưa hỗ trợ ghi ảnh vào Clipboard (cần mở qua HTTPS hoặc localhost).", "err");
+        return;
+      }
+      const origText = btn.dataset.origText || btn.textContent;
+      btn.dataset.origText = origText;
+      btn.disabled = true;
+      btn.classList.remove("copied", "copy-err");
+      btn.textContent = "⏳ Đang copy...";
+      try {
+        const pngPromise = renderCleanPngBlob(url);
+        try {
+          // Truyền Promise trực tiếp vào ClipboardItem để giữ nguyên user-gesture trên Wayland/Chromium/Safari
+          await navigator.clipboard.write([new ClipboardItem({"image/png": pngPromise})]);
+        } catch (writeErr) {
+          if (writeErr && writeErr.name === "TypeError") {
+            const blob = await pngPromise;
+            await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
+          } else {
+            throw writeErr;
+          }
+        }
+        btn.classList.add("copied");
+        btn.textContent = "✅ Đã copy!";
+        setStatus(statusMsg, `✅ Đã copy ảnh PNG "${name}" vào Clipboard — dán trực tiếp (Ctrl+V).`, "ok");
+        setTimeout(() => {
+          btn.classList.remove("copied");
+          btn.textContent = origText;
+          btn.disabled = false;
+        }, 1800);
+      } catch (err) {
+        btn.classList.add("copy-err");
+        btn.textContent = "⚠️ Lỗi copy";
+        setStatus(statusMsg, `Không copy được ảnh "${name}": ${err.message} (có thể do CORS hoặc quyền Clipboard).`, "err");
+        setTimeout(() => {
+          btn.classList.remove("copy-err");
+          btn.textContent = origText;
+          btn.disabled = false;
+        }, 2200);
+      }
+    }
+
+    async function downloadCleanPng(url, name, btn) {
+      if (!url || !btn || btn.disabled) return;
+      const origText = btn.dataset.origText || btn.textContent;
+      btn.dataset.origText = origText;
+      btn.disabled = true;
+      btn.textContent = "⏳...";
+      try {
+        const pngBlob = await renderCleanPngBlob(url);
+        const blobUrl = URL.createObjectURL(pngBlob);
+        const filename = slugifyPngName(name);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        btn.textContent = "✅ Xong";
+        setStatus(statusMsg, `✅ Đã tải ảnh sạch "${filename}".`, "ok");
+        setTimeout(() => {
+          btn.textContent = origText;
+          btn.disabled = false;
+        }, 1500);
+      } catch (err) {
+        btn.textContent = "⚠️ Lỗi";
+        setStatus(statusMsg, `Không tải được PNG "${name}": ${err.message}.`, "err");
+        setTimeout(() => {
+          btn.textContent = origText;
+          btn.disabled = false;
+        }, 2000);
+      }
     }
 
     // ===== Hover preview & Lightbox (dùng chung cho Tab 3 & Tab 4) =====
@@ -2767,7 +3006,9 @@
 
     function showHoverPreview(url, cap, e) {
       if (!url) return;
-      imgHoverEl.src = url;
+      delete imgHoverEl.dataset.rawTried;
+      imgHoverEl.dataset.raw = url;
+      imgHoverEl.src = cldImgUrl(url, 900);
       imgHoverCap.textContent = cap || "";
       imgHoverPreview.classList.remove("hidden");
       positionHoverPreview(e);
@@ -2788,11 +3029,18 @@
     function hideHoverPreview() {imgHoverPreview.classList.add("hidden");}
     function openLightbox(url, cap) {
       if (!url) return;
-      imgLightboxEl.src = url;
+      delete imgLightboxEl.dataset.rawTried;
+      imgLightboxEl.dataset.raw = url;
+      imgLightboxEl.src = cldImgUrl(url, 1600);
       imgLightboxCap.textContent = cap || "";
       imgLightbox.classList.remove("hidden");
     }
-    function closeLightbox() {imgLightbox.classList.add("hidden"); imgLightboxEl.src = "";}
+    function closeLightbox() {
+      imgLightbox.classList.add("hidden");
+      imgLightboxEl.removeAttribute("src");
+      delete imgLightboxEl.dataset.raw;
+      delete imgLightboxEl.dataset.rawTried;
+    }
 
     // ===== Ghép & Nén PDF từ ảnh đã chọn (Tab 3) =====
     async function fetchImageAsJpegBytes(url, captionText) {

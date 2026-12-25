@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Quản lý In & Đóng gói</title>
-<!-- BUILD MARKER: cancel-deadline-v1 — 2026-12-18
+<!-- BUILD MARKER: idg-media-v1 — 2026-12-25
      Dùng để xác nhận bản deploy trên GitHub Pages đã cập nhật code
      mới nhất hay chưa: mở "View Page Source" (Ctrl+U) trên trang thật, tìm
-     chuỗi "BUILD MARKER" — nếu thấy đúng nhãn này (cancel-deadline-v1)
+     chuỗi "BUILD MARKER" — nếu thấy đúng nhãn này (idg-media-v1)
      nghĩa là bản mới đã lên; nếu thấy nhãn khác/không thấy dòng này nghĩa
      là GitHub Pages / trình duyệt vẫn đang phục vụ bản cache cũ. Mỗi lần
      đẩy thay đổi thật sự lên, đổi số hiệu (v1 -> v2...) để so sánh nhanh. -->
@@ -235,8 +235,9 @@
     font-size:26px;color:var(--muted);overflow:hidden;
     cursor:pointer;transition:opacity .12s;
   }
+  .thumb-placeholder.has-img{background:#ffffff;}
   .thumb-placeholder:active{opacity:.7;}
-  .thumb-placeholder img{width:100%;height:100%;object-fit:cover;display:block;}
+  .thumb-placeholder img{width:auto;height:auto;max-width:84%;max-height:84%;object-fit:contain;display:block;}
 
   /* Lightbox — bấm vào ảnh phân loại trong danh sách để phóng to, tránh
      nhầm giữa các phân loại có tông màu giống nhau khi nhìn ở ảnh tí hon. */
@@ -254,7 +255,8 @@
     background:var(--gray-bg);display:flex;align-items:center;justify-content:center;
     max-height:82vh;overflow:hidden;
   }
-  .thumb-lightbox-imgwrap img{max-width:100%;max-height:82vh;display:block;object-fit:contain;}
+  .thumb-lightbox-imgwrap.has-img{background:#ffffff;padding:16px;}
+  .thumb-lightbox-imgwrap img{width:auto;height:auto;max-width:100%;max-height:calc(82vh - 32px);display:block;object-fit:contain;}
   .thumb-lightbox-imgwrap .thumb-lightbox-noimg{font-size:48px;color:var(--muted);padding:60px;}
   .thumb-lightbox-info{padding:12px 14px;border-top:1px solid var(--border);}
   .thumb-lightbox-title{font-weight:700;font-size:15px;color:var(--text);}
@@ -278,7 +280,11 @@
     transition:opacity .1s,transform .1s;
   }
   .thumb-hover-preview.show{opacity:1;transform:translateY(0);}
-  .thumb-hover-preview img{width:100%;height:420px;object-fit:cover;display:block;background:var(--gray-bg);}
+  .thumb-hover-preview .thumb-hover-imgwrap{
+    width:420px;height:420px;background:#ffffff;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  .thumb-hover-preview .thumb-hover-imgwrap img{width:auto;height:auto;max-width:84%;max-height:84%;object-fit:contain;display:block;}
   .thumb-hover-preview .thumb-hover-info{padding:10px 12px;border-top:1px solid var(--border);}
   .thumb-hover-preview .thumb-hover-title{font-weight:700;font-size:14px;color:var(--text);}
   .thumb-hover-preview .thumb-hover-classification{font-size:12.5px;color:var(--muted);margin-top:2px;}
@@ -1357,18 +1363,57 @@ function getHoverPreviewEl(){
   return hoverPreviewEl;
 }
 
+// Tối ưu tốc độ tải ảnh từ Cloudinary theo đúng cỡ hiển thị;
+// giữ nguyên URL ngoài Cloudinary hoặc URL đã có tham số biến đổi sẵn.
+function cldImgUrl(url, w){
+  const u = String(url || "").trim();
+  if(!u || !/res\.cloudinary\.com\//i.test(u) || !u.includes("/image/upload/")) return u;
+  const idx = u.indexOf("/image/upload/") + "/image/upload/".length;
+  const firstSeg = u.slice(idx).split("/")[0] || "";
+  if(/(?:^|,)(?:w|h|c|f|q|dpr|g|ar|b|e|l|o|r|t|x|y)_/.test(firstSeg)) return u;
+  return u.slice(0, idx) + `w_${w},c_limit,f_auto,q_auto/` + u.slice(idx);
+}
+
+function attachImgFallback(img, rawUrl, onFinalError){
+  img.addEventListener("error", () => {
+    if(rawUrl && !img.dataset.rawTried && img.src !== rawUrl){
+      img.dataset.rawTried = "1";
+      img.src = rawUrl;
+      return;
+    }
+    if(onFinalError) onFinalError();
+  });
+}
+
 function showHoverPreview(t, anchorEl){
   const { title, classification } = splitProductName(t.name);
   const el = getHoverPreviewEl();
-  el.innerHTML = t.image
-    ? `<img src="${t.image}" alt="">`
-    : `<div class="thumb-lightbox-noimg" style="padding:80px 0;text-align:center;">🖼</div>`;
-  el.innerHTML += `<div class="thumb-hover-info">
-      <div class="thumb-hover-title"></div>
-      <div class="thumb-hover-classification"></div>
-    </div>`;
-  el.querySelector(".thumb-hover-title").textContent = title;
-  el.querySelector(".thumb-hover-classification").textContent = classification;
+  el.innerHTML = "";
+  if(t.image){
+    const imgWrap = document.createElement("div");
+    imgWrap.className = "thumb-hover-imgwrap";
+    const img = document.createElement("img");
+    img.src = cldImgUrl(t.image, 900);
+    img.alt = "";
+    attachImgFallback(img, t.image, () => {
+      imgWrap.style.background = "var(--gray-bg)";
+      imgWrap.innerHTML = `<div class="thumb-lightbox-noimg" style="padding:80px 0;text-align:center;">🖼</div>`;
+    });
+    imgWrap.appendChild(img);
+    el.appendChild(imgWrap);
+  } else {
+    const noImg = document.createElement("div");
+    noImg.className = "thumb-lightbox-noimg";
+    noImg.style.cssText = "padding:80px 0;text-align:center;";
+    noImg.textContent = "🖼";
+    el.appendChild(noImg);
+  }
+  const info = document.createElement("div");
+  info.className = "thumb-hover-info";
+  info.innerHTML = `<div class="thumb-hover-title"></div><div class="thumb-hover-classification"></div>`;
+  info.querySelector(".thumb-hover-title").textContent = title;
+  info.querySelector(".thumb-hover-classification").textContent = classification;
+  el.appendChild(info);
 
   // Đặt preview cạnh bên phải thumbnail; nếu không đủ chỗ (gần mép phải
   // màn hình) thì lật sang trái. Kẹp trong khung nhìn theo chiều dọc.
@@ -1405,10 +1450,16 @@ function renderThumb(t){
   thumb.className = "thumb-placeholder";
   thumb.title = "Bấm để xem ảnh lớn";
   if(t.image){
+    thumb.classList.add("has-img");
     const img = document.createElement("img");
-    img.src = t.image;
+    img.src = cldImgUrl(t.image, 400);
     img.alt = t.name || "";
-    img.addEventListener("error", () => { thumb.innerHTML = ""; thumb.textContent = "🖼"; });
+    img.loading = "lazy";
+    attachImgFallback(img, t.image, () => {
+      thumb.classList.remove("has-img");
+      thumb.innerHTML = "";
+      thumb.textContent = "🖼";
+    });
     thumb.appendChild(img);
   } else {
     thumb.textContent = "🖼";
@@ -1443,10 +1494,12 @@ function openThumbLightbox(t){
   const imgWrap = document.createElement("div");
   imgWrap.className = "thumb-lightbox-imgwrap";
   if(t.image){
+    imgWrap.classList.add("has-img");
     const img = document.createElement("img");
-    img.src = t.image;
+    img.src = cldImgUrl(t.image, 1600);
     img.alt = t.name || "";
-    img.addEventListener("error", () => {
+    attachImgFallback(img, t.image, () => {
+      imgWrap.classList.remove("has-img");
       imgWrap.innerHTML = `<div class="thumb-lightbox-noimg">🖼</div>`;
     });
     imgWrap.appendChild(img);
