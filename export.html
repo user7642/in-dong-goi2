@@ -1049,15 +1049,22 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      cursor: zoom-in;
+      cursor: default;
     }
 
     .bak-card-thumb.has-img {
       background: #ffffff;
     }
 
+    .bak-card-thumb.is-openable {
+      cursor: pointer;
+    }
+
+    .bak-card-thumb.js-img-preview {
+      cursor: zoom-in;
+    }
+
     .bak-card-thumb.no-img {
-      cursor: default;
       color: var(--muted);
       font-size: 12px;
     }
@@ -3126,7 +3133,7 @@
 
       bakVariantsModalBody.innerHTML = `<div class="bak-grid">${cardsHtml}</div>`;
       bindBackupCopyButtons(bakVariantsModalBody);
-      bindPreviewEvents(bakVariantsModalBody);
+      bindPreviewEvents(bakVariantsModalBody, false);
       bakVariantsModal.classList.remove("hidden");
     }
 
@@ -3179,7 +3186,7 @@
 
         const html = flatCards.map((c, idx) => {
           const thumbHtml = c.img
-            ? `<div class="bak-card-thumb has-img js-img-preview" data-url="${escapeHtml(c.img)}" data-cap="${escapeHtml(c.copyName)}">
+            ? `<div class="bak-card-thumb has-img">
                 <span class="bak-card-rank">#${idx + 1}</span>
                 ${c.isCover ? `<span class="bak-card-badge cover">Ảnh bìa</span>` : ""}
                 <img src="${escapeHtml(cldImgUrl(c.img, 400))}" data-raw="${escapeHtml(c.img)}" alt="" loading="lazy">
@@ -3210,7 +3217,6 @@
 
         backupContentWrap.innerHTML = `<div class="bak-grid">${html}</div>`;
         bindBackupCopyButtons(backupContentWrap);
-        bindPreviewEvents(backupContentWrap);
         return;
       }
 
@@ -3226,13 +3232,15 @@
         const vl = p.variantLinks || {};
         const nLinks = Object.values(vl).filter(Boolean).length;
 
+        const openThumbCls = hasVariants ? " is-openable js-bak-open-variants" : "";
+        const openThumbAttr = hasVariants ? ` data-pid="${escapeHtml(p.id)}" title="Mở lưới đầy đủ ${groups.length} phân loại để copy ảnh"` : "";
         const thumbHtml = thumbUrl
-          ? `<div class="bak-card-thumb has-img js-img-preview" data-url="${escapeHtml(thumbUrl)}" data-cap="${escapeHtml(p.name)}">
+          ? `<div class="bak-card-thumb has-img${openThumbCls}"${openThumbAttr}>
               <span class="bak-card-rank">#${idx + 1}</span>
               ${hasVariants ? `<span class="bak-card-badge">🗂 ${groups.length} mẫu</span>` : ""}
               <img src="${escapeHtml(cldImgUrl(thumbUrl, 400))}" data-raw="${escapeHtml(thumbUrl)}" alt="" loading="lazy">
             </div>`
-          : `<div class="bak-card-thumb no-img">
+          : `<div class="bak-card-thumb no-img${openThumbCls}"${openThumbAttr}>
               <span class="bak-card-rank">#${idx + 1}</span>
               ${hasVariants ? `<span class="bak-card-badge">🗂 ${groups.length} mẫu</span>` : ""}
               Chưa có ảnh
@@ -3275,7 +3283,6 @@
         });
       });
       bindBackupCopyButtons(backupContentWrap);
-      bindPreviewEvents(backupContentWrap);
     }
 
     function renderBackupTab() {
@@ -3587,11 +3594,13 @@
     }
 
     // ===== Hover preview & Lightbox (dùng chung cho Tab 3 & Tab 4) =====
-    function bindPreviewEvents(container) {
+    function bindPreviewEvents(container, enableHover = true) {
       container.querySelectorAll(".js-img-preview").forEach(el => {
-        el.addEventListener("mouseenter", e => showHoverPreview(el.dataset.url, el.dataset.cap, e));
-        el.addEventListener("mousemove", e => positionHoverPreview(e));
-        el.addEventListener("mouseleave", hideHoverPreview);
+        if (enableHover) {
+          el.addEventListener("mouseenter", e => showHoverPreview(el.dataset.url, el.dataset.cap, e));
+          el.addEventListener("mousemove", e => positionHoverPreview(e));
+          el.addEventListener("mouseleave", hideHoverPreview);
+        }
         el.addEventListener("click", e => {
           e.stopPropagation();
           hideHoverPreview();
